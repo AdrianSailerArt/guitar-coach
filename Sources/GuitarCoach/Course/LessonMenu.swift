@@ -16,13 +16,20 @@ struct LessonMenu: View {
                 UiButton(title: "Stimmgerät", icon: "tuningfork") { model.open(.tuner) }
                 UiButton(title: "Schließen", icon: "xmark") { model.isMenuOpen = false }.keyboardShortcut(.cancelAction)
             }
+            // Oben, damit die Meldung auch im kleinen Fenster sofort zu sehen ist.
+            if let message = model.importError { Notice(tone: .danger, text: message, font: .bodyText) }
             ScrollView {
                 VStack(spacing: 16) {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .top), count: 3), spacing: 16) {
                         ForEach(Course.levels) { LevelCard(level: $0) }
                     }
                     HStack(alignment: .top, spacing: 16) {
-                        ForEach(Course.extras) { LevelCard(level: $0, label: String($0.title.prefix(1)), columns: 2) }
+                        LevelCard(level: Course.songs, label: "S", columns: 2)
+                        ImportedSongsCard()
+                    }
+                    HStack(alignment: .top, spacing: 16) {
+                        LevelCard(level: Course.rock, label: "R", columns: 2)
+                        LevelCard(level: Course.metal, label: "M", columns: 2)
                     }
                 }
             }
@@ -34,6 +41,31 @@ struct LessonMenu: View {
     }
 }
 
+/// Rahmen jeder Karte im Menü: Ring, Titel, Aktion, Inhalt.
+struct MenuCard<Action: View, Content: View>: View {
+    let title: String
+    let ring: ProgressRing?
+    var minHeight: CGFloat?
+    @ViewBuilder let action: Action
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 14) {
+                ring
+                Text(title).font(.heading).foregroundStyle(Color.fg).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                action
+            }
+            .frame(minHeight: 46)
+            content
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
+        .background(Color.surface, in: .rect(cornerRadius: 18))
+    }
+}
+
 private struct LevelCard: View {
     @Environment(AppModel.self) private var model
     let level: Level
@@ -41,27 +73,22 @@ private struct LevelCard: View {
     var columns = 1
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 14) {
-                ProgressRing(value: level.lessons.filter { model.completed.contains($0.id) }.count, total: level.lessons.count, label: label ?? "\(level.id)")
-                Text(level.title).font(.heading).foregroundStyle(Color.fg).accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                if let first = level.lessons.first, !model.isUnlocked(first) {
-                    UiButton(title: "Einsteigen", icon: "arrow.right", kind: .quiet) { model.enter(level: level) }
-                        .accessibilityLabel("Bei Stufe \(level.id) einsteigen")
-                }
+        let done = level.lessons.filter { model.completed.contains($0.id) }.count
+        MenuCard(title: level.title, ring: ProgressRing(value: done, total: level.lessons.count, label: label ?? "\(level.id)"),
+                 minHeight: columns == 1 ? 242 : nil) {
+            if let first = level.lessons.first, !model.isUnlocked(first) {
+                UiButton(title: "Einsteigen", icon: "arrow.right", kind: .quiet) { model.enter(level: level) }
+                    .accessibilityLabel("Bei Stufe \(level.id) einsteigen")
             }
+        } content: {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 2) {
                 ForEach(level.lessons) { LessonRow(lesson: $0) }
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: columns == 1 ? 242 : nil, alignment: .topLeading)
-        .background(Color.surface, in: .rect(cornerRadius: 18))
     }
 }
 
-private struct LessonRow: View {
+struct LessonRow: View {
     @Environment(AppModel.self) private var model
     @State private var isHovered = false
     let lesson: Lesson
@@ -75,7 +102,7 @@ private struct LessonRow: View {
                 Image(systemName: isDone ? "checkmark.circle.fill" : isOpen ? "circle" : "lock.fill")
                     .foregroundStyle(isCurrent ? Color.onAccent : isDone ? .success : .fgMuted)
                     .frame(width: 18)
-                Text(lesson.title).font(.bodyText).foregroundStyle(isCurrent ? Color.onAccent : isOpen ? .fg : .fgMuted)
+                Text(lesson.title).lineLimit(1).font(.bodyText).foregroundStyle(isCurrent ? Color.onAccent : isOpen ? .fg : .fgMuted)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10)

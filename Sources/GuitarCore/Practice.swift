@@ -65,6 +65,8 @@ public struct PracticeSession: Sendable {
     private var gate = NoteGate()
     private var chordFrames = 0
     private var weakFrames = 0
+    /// Ein ausklingender Akkord darf nicht gleich als der nächste zählen.
+    private var needsStrike = false
 
     public init(steps: [PracticeStep]) { self.steps = steps }
 
@@ -95,7 +97,8 @@ public struct PracticeSession: Sendable {
     }
 
     private mutating func feedChord(_ frame: AnalysisFrame, target: ChordShape) {
-        guard let notes = frame.notes else {
+        if !frame.onsets.isEmpty { needsStrike = false }
+        guard !needsStrike, let notes = frame.notes else {
             chordFrames = 0
             weakFrames = 0
             return
@@ -111,6 +114,11 @@ public struct PracticeSession: Sendable {
     }
 
     private mutating func advance(_ feedback: PracticeFeedback) {
+        if case .chord(let old)? = current, index + 1 < steps.count, case .chord(let new) = steps[index + 1] {
+            needsStrike = new.pitchClasses.isSubset(of: old.pitchClasses)
+        } else {
+            needsStrike = false
+        }
         index += 1
         chordFrames = 0
         weakFrames = 0

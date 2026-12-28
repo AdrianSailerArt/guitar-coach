@@ -16,7 +16,7 @@ struct PlayPanel: View {
             .frame(minHeight: 170, maxHeight: showsLane ? 200 : .infinity)
             .padding(.leading, 36)
             .padding(.trailing, 28)
-            if showsLane, let score = lesson.score {
+            if showsLane, let score = model.score {
                 NoteLane(score: score, results: model.play?.results ?? [], index: model.play?.index ?? 0,
                          lastHit: model.play?.lastHit, beat: model.play?.beat ?? { _ in -1 })
                     .frame(minHeight: 130, maxHeight: 260)
@@ -50,7 +50,7 @@ struct PlayPanel: View {
     @ViewBuilder private var controls: some View {
         if let play = model.play {
             HStack(spacing: 4) {
-                BeatPulse(beatsPerBar: play.score.beatsPerBar, pickup: play.score.pickup, beat: play.beat).padding(.trailing, 16)
+                BeatPulse { play.score.count(at: play.beat(at: $0)) }.padding(.trailing, 16)
                 UiButton(title: "Stopp", icon: "stop.fill") { model.stopPlaying() }
                 UiButton(title: "Von vorn", icon: "arrow.counterclockwise", kind: .quiet) { model.startPlaying() }
                 UiButton(title: "Überspringen", icon: "forward.fill", kind: .quiet) { model.skipPlayStep() }
@@ -65,6 +65,7 @@ struct PlayPanel: View {
                     UiButton(title: "Neu einmessen", icon: "metronome", kind: .quiet) { model.startCalibration() }
                 }
                 TempoStepper()
+                SectionMenu().padding(.leading, 12)
             }
             .disabled(model.microphone != .listening)
         }
@@ -76,7 +77,7 @@ private struct TempoStepper: View {
 
     var body: some View {
         @Bindable var model = model
-        Stepper(value: $model.tempo, in: 40...100, step: 5) {
+        Stepper(value: $model.tempo, in: model.lesson?.song == nil ? 40...100 : Song.tempoRange, step: 5) {
             Text("Tempo \(Int(model.tempo))").monospacedDigit().font(.bodyText).foregroundStyle(Color.fg)
         }
         .accessibilityValue("\(Int(model.tempo)) Schläge pro Minute")
@@ -138,6 +139,7 @@ private struct PlayResult: View {
                 Text("von \(summary.total) genau im Takt").font(.headline1).foregroundStyle(Color.fg)
             }
             .accessibilityElement(children: .combine)
+            if model.lesson?.song != nil { SectionMenu() }
             if summary.skipped < summary.total {
                 TimingBand(results: results.compactMap { $0 }).frame(maxWidth: 620).frame(height: 62)
                 Text(tendency(summary)).font(.lead).foregroundStyle(Color.fg)
@@ -198,7 +200,7 @@ private struct CalibrationPanel: View {
             case nil:
                 Text("Zähl vier Schläge mit. Schlage dann achtmal eine leere Saite an, immer genau wenn die Zahl wechselt.")
                     .font(.lead).foregroundStyle(Color.fg)
-                BeatPulse(beatsPerBar: 4, pickup: 0, beat: calibration.beat)
+                BeatPulse { (((Int(calibration.beat(at: $0).rounded(.down)) % 4) + 4) % 4, 4) }
                 Notice(tone: .neutral, text: "\(calibration.offsets.count) von \(Calibration.pulses) Anschlägen gehört")
                 UiButton(title: "Abbrechen", icon: "xmark") { model.stopPlaying() }
             case .measured(let latency):

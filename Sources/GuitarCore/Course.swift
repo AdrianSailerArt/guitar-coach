@@ -12,6 +12,8 @@ public struct Lesson: Identifiable, Sendable {
     public let text: String
     public let tip: String
     public let exercise: Exercise
+    /// Songs haben Abschnitte, einen eigenen Rhythmus und ein eigenes Tempo.
+    public var song: Song? = nil
 }
 
 public struct Level: Identifiable, Sendable {
@@ -222,7 +224,7 @@ public enum Course {
     ])
 
     /// Eigene Riffs und gemeinfreie Klassiker. Immer offen.
-    public static let metal = Level(id: 8, title: "Metal", lessons: [
+    public static let metal = Level(id: 8, title: "Metal-Übungen", lessons: [
         Lesson(id: "m-gallop", title: "Galopp", goal: "Der Rhythmus, der Metal antreibt.",
                text: "Lang, kurz, kurz: Dieses Muster läuft durch das ganze Riff. Dämpfe die Saiten mit dem Handballen am Steg.",
                tip: "Zähle „eins und-und, zwei und-und“ und bleib locker im Handgelenk.",
@@ -273,7 +275,8 @@ public enum Course {
     ])
 
     /// Bereiche neben den Stufen, ohne Freischalten.
-    public static let extras = [rock, metal]
+    public static let songs = Level(id: 9, title: "Metal-Songs", lessons: MetalSongs.all.map(\.lesson))
+    public static let extras = [songs, rock, metal]
 
     public static let lessons = (levels + extras).flatMap(\.lessons)
 

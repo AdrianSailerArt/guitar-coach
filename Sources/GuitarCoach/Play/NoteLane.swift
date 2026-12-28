@@ -41,10 +41,8 @@ struct NoteLane: View {
 
         let firstBeat = Int((beat - Double(Self.lineX / Self.beatWidth)).rounded(.down))
         let lastBeat = Int((beat + Double((size.width - Self.lineX) / Self.beatWidth)).rounded(.up))
-        for number in firstBeat...lastBeat where Double(number) <= score.length {
-            let inBar = (Double(number) - score.pickup).truncatingRemainder(dividingBy: Double(score.beatsPerBar))
-            vertical(x(Double(number)), inBar == 0 ? .laneBar : .laneGrid, inBar == 0 ? 2 : 1)
-        }
+        for number in firstBeat...lastBeat where Double(number) <= score.length { vertical(x(Double(number)), .laneGrid, 1) }
+        for bar in score.bars + [score.length] where bar >= Double(firstBeat) && bar <= Double(lastBeat) { vertical(x(bar), .laneBar, 2) }
         for string in 0..<6 {
             context.stroke(Path { $0.move(to: CGPoint(x: 0, y: y(string))); $0.addLine(to: CGPoint(x: size.width, y: y(string))) },
                            with: .color(.laneBar), lineWidth: 1 + CGFloat(5 - string) * 0.3)
@@ -97,19 +95,16 @@ struct NoteLane: View {
     }
 }
 
-/// Vier Punkte zum Mitzählen, der aktuelle Schlag ist groß und trägt seine Zahl.
+/// Punkte zum Mitzählen, der aktuelle Schlag ist groß und trägt seine Zahl.
 struct BeatPulse: View {
-    let beatsPerBar: Int
-    let pickup: Double
-    let beat: (Double) -> Double
+    /// Aktueller Schlag und Schläge im Takt zur Anzeigezeit.
+    let count: (Double) -> (active: Int, total: Int)
 
     var body: some View {
         TimelineView(.animation) { _ in
-            let position = beat(CACurrentMediaTime())
-            let whole = Int((position - pickup).rounded(.down))
-            let active = ((whole % beatsPerBar) + beatsPerBar) % beatsPerBar
+            let (active, total) = count(CACurrentMediaTime())
             HStack(spacing: 8) {
-                ForEach(0..<beatsPerBar, id: \.self) { number in
+                ForEach(0..<total, id: \.self) { number in
                     Text("\(number + 1)")
                         .font(.label)
                         .foregroundStyle(number == active ? Color.onAccent : .fgMuted)

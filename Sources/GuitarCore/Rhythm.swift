@@ -10,8 +10,17 @@ public struct TimedStep: Sendable {
 public struct Score: Sendable {
     public let steps: [TimedStep]
     public let beatsPerBar: Int
-    /// Schläge vor dem ersten vollen Takt.
-    public let pickup: Double
+    /// Beginn jedes Takts, aufsteigend. Ein Auftakt liegt davor.
+    public let bars: [Double]
+    public let length: Double
+
+    /// Für Songs mit Pausen und wechselnden Taktarten.
+    init(timed steps: [TimedStep], bars: [Double], length: Double) {
+        self.steps = steps
+        self.bars = bars
+        self.length = length
+        beatsPerBar = 4
+    }
 
     public init(_ steps: [PracticeStep], beats: [Double], beatsPerBar: Int = 4, pickup: Double = 0) {
         precondition(steps.count == beats.count, "\(steps.count) Schritte, aber \(beats.count) Notenlängen")
@@ -21,15 +30,26 @@ public struct Score: Sendable {
             return TimedStep(step: step, start: start, beats: length)
         }
         self.beatsPerBar = beatsPerBar
-        self.pickup = pickup
+        length = start
+        bars = Array(stride(from: pickup, to: start, by: Double(beatsPerBar)))
     }
 
-    public var length: Double { steps.last.map { $0.start + $0.beats } ?? 0 }
+    /// Welcher Schlag im Takt gerade läuft. Vor dem Start und in Auftakten zählt der erste Takt rückwärts.
+    public func count(at beat: Double) -> (active: Int, total: Int) {
+        let next = bars.firstIndex { $0 > beat + 0.000_1 } ?? bars.count
+        let first = bars.first ?? 0
+        let current = next > 0 ? bars[next - 1] : first
+        let end = next > 0 ? (next < bars.count ? bars[next] : max(length, current + 1)) : (bars.count > 1 ? bars[1] : length)
+        let total = max(1, Int((next > 0 ? end - current : end - first).rounded(.up)))
+        let position = Int((beat - current + 0.000_1).rounded(.down))
+        return (((position % total) + total) % total, total)
+    }
 }
 
 extension Lesson {
     /// Melodien im echten Rhythmus, sonst Viertel für Töne und ein Takt je Akkord.
     public var score: Score? {
+        if let song { return song.score() }
         guard case .practice(let steps) = exercise else { return nil }
         switch id {
         case "1-ode":

@@ -67,6 +67,26 @@ final class PlayTests: XCTestCase {
     func testRockOnTime() { check(Course.rock, tempo: 60) }
     func testMetalOnTime() { check(Course.metal, tempo: 60) }
     func testMetalFast() { check(Course.metal, tempo: 100) }
+    /// Songs abschnittsweise, im Anfangstempo und im Originaltempo.
+    private func check(song id: String, tempo: Double? = nil, file: StaticString = #filePath, line: UInt = #line) throws {
+        let song = try XCTUnwrap(MetalSongs.all.first { $0.id == id })
+        for (index, section) in song.sections.enumerated() {
+            XCTAssertTrue(section.bars.allSatisfy { $0 == 4 }, "\(section.title) \(section.bars)", file: file, line: line)
+            let score = song.score(section: index)
+            let session = perform(score, tempo: tempo ?? song.startTempo) { _ in 0 }
+            let exact = session.results.filter { $0?.timing == .exact }.count
+            XCTAssertEqual(exact, score.steps.count, "\(id) \(section.title): \(session.index)/\(score.steps.count) \(session.feedback)", file: file, line: line)
+        }
+    }
+
+    func testDoomSong() throws { try check(song: "s-doom") }
+    func testHeavySong() throws { try check(song: "s-heavy") }
+    func testPowerSong() throws { try check(song: "s-power") }
+    func testThrashSong() throws { try check(song: "s-thrash") }
+    func testDoomSongOriginalTempo() throws { try check(song: "s-doom", tempo: 60) }
+    func testHeavySongOriginalTempo() throws { try check(song: "s-heavy", tempo: 120) }
+    func testPowerSongOriginalTempo() throws { try check(song: "s-power", tempo: 130) }
+    func testThrashSongOriginalTempo() throws { try check(song: "s-thrash", tempo: 140) }
     func testRockFast() { check(Course.rock, tempo: 100) }
     func testLevel1Fast() { check(Course.levels[0], tempo: 100) }
     func testLevel3Fast() { check(Course.levels[2], tempo: 100) }

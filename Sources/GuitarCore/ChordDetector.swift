@@ -2,6 +2,7 @@ import Accelerate
 
 /// Findet mehrere gleichzeitig klingende Grundtöne in einem Klangfenster.
 public final class ChordAnalyzer {
+    static let highestNote = 70
     public let sampleRate: Double
     public let size: Int
     private let log2Size: vDSP_Length
@@ -63,7 +64,7 @@ public final class ChordAnalyzer {
     static func fundamentals(_ peaks: [Double]) -> [Double] {
         let overtones = [(12, 0.5), (19, 1.0), (24, 0.8), (28, 0.8), (31, 0.7), (34, 0.7), (36, 0.6)]
         var notes = [Double](repeating: 0, count: peaks.count)
-        for midi in 39...70 where peaks[midi] > 0 {
+        for midi in 39...highestNote where peaks[midi] > 0 {
             let explained = overtones.reduce(0.0) { result, overtone in
                 let base = midi - overtone.0
                 guard base >= 39, peaks[base] > 0 else { return result }
@@ -99,7 +100,9 @@ public enum ChordMatcher {
         // Obertöne eines Einzeltons liegen höher als die gegriffenen Töne, deshalb zählt die Oktave.
         let strongest = notes.max() ?? 0
         let audible = Set(target.midis.filter { notes[$0] >= strongest * 0.2 }.map { $0 % 12 })
-        let missing = target.pitchClasses.subtracting(audible).sorted()
+        // Höhere Töne wertet die Analyse nicht aus, sie dürfen nicht als fehlend gelten.
+        let expected = Set(target.midis.filter { $0 <= ChordAnalyzer.highestNote }.map { $0 % 12 })
+        let missing = expected.subtracting(audible).sorted()
 
         if target.isPartial {
             // Zweiklänge stecken in vielen Akkorden, ein Vergleich hilft nicht. Hier zählt, dass in der Lage nichts

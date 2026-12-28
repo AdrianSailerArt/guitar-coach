@@ -12,9 +12,7 @@ struct NeckStage: View {
 
     /// Nur so viele Bünde wie nötig, damit die Punkte groß bleiben.
     private var fretCount: Int {
-        let highest: Int = if case .practice(let steps)? = model.lesson?.exercise {
-            steps.flatMap(\.positions).map(\.fret).max() ?? 0
-        } else { 0 }
+        let highest = model.highestFret
         return highest <= 5 ? 7 : highest <= 10 ? 12 : Guitar.fretCount
     }
 

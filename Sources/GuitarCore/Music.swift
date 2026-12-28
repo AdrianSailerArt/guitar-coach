@@ -68,6 +68,13 @@ public struct ChordShape: Hashable, Sendable, Identifiable {
     /// Greiffinger 1–4, 0 = keiner.
     public let fingers: [Int]
 
+    init(id: String, name: String, frets: [Int?], fingers: [Int]) {
+        self.id = id
+        self.name = name
+        self.frets = frets
+        self.fingers = fingers
+    }
+
     init(_ id: String, _ name: String, _ frets: String, _ fingers: String) {
         self.id = id
         self.name = name
@@ -122,6 +129,8 @@ public enum Chords {
         ChordShape("A5-5", "A5", "577xxx", "134000"),
         ChordShape("C5-3", "C5", "x355xx", "013400"),
         ChordShape("D5-5", "D5", "x577xx", "013400"),
+        ChordShape("A#5-1", "Ais5", "x133xx", "013400"),
+        ChordShape("B5-2", "H5", "x244xx", "013400"),
         ChordShape("E5-2", "E5", "02xxxx", "010000"),
         ChordShape("E6-2", "E6", "04xxxx", "030000"),
         ChordShape("A5-2", "A5", "x02xxx", "001000"),

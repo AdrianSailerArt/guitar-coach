@@ -12,7 +12,7 @@ struct TopBar: View {
                     .keyboardShortcut("l")
                     .help("Lektionen öffnen (⌘L)")
                 Text(model.lesson?.title ?? "Stimmgerät").font(.heading).foregroundStyle(Color.fg)
-                    .lineLimit(1).accessibilityAddTraits(.isHeader)
+                    .lineLimit(1).truncationMode(.tail).frame(maxWidth: 240, alignment: .leading).accessibilityAddTraits(.isHeader)
                 Spacer()
                 MicrophoneMenu()
                 if model.page != .tuner {

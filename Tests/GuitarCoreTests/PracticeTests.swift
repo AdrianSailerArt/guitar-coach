@@ -23,13 +23,15 @@ final class PracticeTests: XCTestCase {
     func testAllChordLessonsCanBePlayedThrough() {
         for lesson in Course.lessons {
             guard case .practice(let steps) = lesson.exercise else { continue }
+            // Gemischte Stücke prüft testMixedLessonCanBePlayedThrough.
+            guard steps.allSatisfy({ if case .chord = $0 { true } else { false } }) else { continue }
             var session = PracticeSession(steps: steps)
             let analyzer = AudioAnalyzer(sampleRate: 48_000)
             for step in steps {
                 guard case .chord(let shape) = step else { continue }
                 analyzer.process(Synth.strum(shape.midis, sampleRate: 48_000, duration: 1.5)).forEach { session.feed($0) }
             }
-            if case .chord? = steps.first { XCTAssertTrue(session.isFinished, "\(lesson.id): \(session.index)/\(steps.count)") }
+            XCTAssertTrue(session.isFinished, "\(lesson.id): \(session.index)/\(steps.count)")
         }
     }
 
@@ -49,6 +51,17 @@ final class PracticeTests: XCTestCase {
             }
             XCTAssertTrue(session.isFinished, "\(lesson.id): \(session.index)/\(steps.count)")
         }
+    }
+
+    func testRingingChordCountsOnce() {
+        let chord = PracticeStep.chord(Chords.shape("E5"))
+        let analyzer = AudioAnalyzer(sampleRate: 48_000)
+        let strum = Synth.strum(Chords.shape("E5").midis, sampleRate: 48_000, duration: 2.5)
+        var session = PracticeSession(steps: [chord, chord])
+        analyzer.process(strum).forEach { session.feed($0) }
+        XCTAssertEqual(session.index, 1)
+        analyzer.process(strum).forEach { session.feed($0) }
+        XCTAssertTrue(session.isFinished)
     }
 
     func testSustainedNoteCountsOnce() {

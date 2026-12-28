@@ -12,6 +12,7 @@ struct PracticeView: View {
         VStack(alignment: .leading, spacing: 18) {
             if session.isFinished {
                 LessonFinished(lesson: lesson, skipped: session.skipped)
+                SectionMenu()
             } else {
                 StepHero(label: session.current?.label ?? "", upcoming: model.upcomingLabels) { feedback }
                 // Die Erklärung steht nur am Anfang da, danach gehört der Platz dem Spielen.
@@ -24,6 +25,7 @@ struct PracticeView: View {
                 }
                 Spacer(minLength: 0)
                 if model.playbackFailed { Notice(tone: .danger, text: "Vorspielen klappt nicht. Prüfe die Tonausgabe des Mac.") }
+                SectionMenu()
                 controls
             }
         }
@@ -37,7 +39,7 @@ struct PracticeView: View {
                 UiButton(title: "Stopp", icon: "stop.fill") { model.stopExample() }
             } else {
                 UiButton(title: "Vorspielen", icon: "play.fill") { model.playExample(all: false) }
-                UiButton(title: "Ganze Übung", icon: "play.square.stack", kind: .quiet) { model.playExample(all: true) }
+                UiButton(title: lesson.song == nil ? "Ganze Übung" : "Alles vorspielen", icon: "play.square.stack", kind: .quiet) { model.playExample(all: true) }
             }
             UiButton(title: "Überspringen", icon: "forward.fill", kind: .quiet) { model.skipStep() }
             UiButton(title: "Von vorn", icon: "arrow.counterclockwise", kind: .quiet) { model.restart() }

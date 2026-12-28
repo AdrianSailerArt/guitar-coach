@@ -12,14 +12,24 @@ enum LessonMode: Hashable { case practice, play }
 
 @MainActor @Observable
 final class AppModel {
-    var page: Page { didSet { if page != oldValue { openPage() } } }
+    var page: Page { didSet { if page != oldValue { section = nil; openPage() } } }
     var leftHanded: Bool { didSet { defaults.set(leftHanded, forKey: "leftHanded") } }
     var tuner = TunerState()
     var isMenuOpen = false
+    /// Songs: gewählter Abschnitt, nil = ganzer Song.
+    private(set) var section: Int?
+    /// Noten der offenen Lektion oder des Abschnitts. Gespeichert, weil lange Songs teuer zu berechnen sind.
+    private(set) var score: Score?
+    private(set) var highestFret = 0
+    private(set) var imported: [Song] = []
+    var isChoosingFile = false
+    /// Gelesene Datei mit mehreren Spuren, wartet auf die Auswahl.
+    var pendingImport: TabFile?
+    private(set) var importError: String?
     private(set) var session: PracticeSession?
     var mode = LessonMode.practice { didSet { if mode != oldValue { openPage() } } }
     /// Schläge pro Minute im Spielmodus.
-    var tempo: Double { didSet { defaults.set(tempo, forKey: "tempo") } }
+    var tempo: Double { didSet { defaults.set(tempo, forKey: tempoKey) } }
     private(set) var play: PlaySession?
     private(set) var calibration: Calibration?
     private(set) var latencies: [String: Double]
@@ -37,6 +47,8 @@ final class AppModel {
     @ObservationIgnored private let input = Microphone()
     @ObservationIgnored private let player = ExamplePlayer()
     @ObservationIgnored private var playback: Task<Void, Never>?
+    @ObservationIgnored private let library = SongLibrary()
+    @ObservationIgnored private var importedLessons: [String: Lesson] = [:]
 
     init() {
         let done = Set(UserDefaults.standard.stringArray(forKey: "completed") ?? [])
@@ -47,6 +59,7 @@ final class AppModel {
         latencies = UserDefaults.standard.dictionary(forKey: "latencies") as? [String: Double] ?? [:]
         leftHanded = UserDefaults.standard.bool(forKey: "leftHanded")
         page = done.isEmpty ? .tuner : .lesson((Course.lessons.first { !done.contains($0.id) } ?? Course.lessons[0]).id)
+        showImported(library.load())
         openPage()
         input.onStatus = { [weak self] status in MainActor.assumeIsolated { self?.microphone = status } }
         input.preferredDevice = defaults.string(forKey: "inputDevice")
@@ -61,7 +74,7 @@ final class AppModel {
 
     var lesson: Lesson? {
         guard case .lesson(let id) = page else { return nil }
-        return Course.lessons.first { $0.id == id }
+        return importedLessons[id] ?? Course.lessons.first { $0.id == id }
     }
 
     var isTuning: Bool {
@@ -88,7 +101,7 @@ final class AppModel {
 
     /// Zeigt vor dem Start den ersten Griff.
     private var previewPlay: PlaySession? {
-        lesson?.score.map { PlaySession(score: $0, tempo: tempo, latency: 0, startTime: 0) }
+        score.map { PlaySession(score: $0, tempo: tempo, latency: 0, startTime: 0) }
     }
 
     /// Anteil der laufenden Übung, 0…1.
@@ -113,7 +126,7 @@ final class AppModel {
 
     func startPlaying() {
         calibration = nil
-        play = lesson?.score.map { PlaySession(score: $0, tempo: tempo, latency: latency ?? 0, startTime: CACurrentMediaTime()) }
+        play = score.map { PlaySession(score: $0, tempo: tempo, latency: latency ?? 0, startTime: CACurrentMediaTime()) }
     }
 
     func stopPlaying() {
@@ -138,7 +151,7 @@ final class AppModel {
     }
 
     func isUnlocked(_ lesson: Lesson) -> Bool {
-        Course.isUnlocked(lesson, completed: completed, entryLevel: entryLevel)
+        importedLessons[lesson.id] != nil || Course.isUnlocked(lesson, completed: completed, entryLevel: entryLevel)
     }
 
     func enter(level: Level) {
@@ -155,19 +168,24 @@ final class AppModel {
     }
 
     func playExample(all: Bool) {
-        guard let session else { return }
-        let steps = all ? session.steps : session.current.map { [$0] } ?? []
+        guard let session, let score else { return }
+        let steps = all ? score.steps : Array(score.steps.dropFirst(session.index).prefix(1))
+        let tempo = tempo
         stopExample()
-        guard let duration = player.play(steps) else {
-            playbackFailed = true
-            return
-        }
         playbackFailed = false
         isPlaying = true
         playback = Task { [weak self] in
+            // Ein ganzer Song braucht einen Moment, das Fenster soll dabei nicht hängen.
+            let audio = await Task.detached { ExamplePlayer.render(steps, tempo: tempo) }.value
+            guard !Task.isCancelled, let self else { return }
+            guard let duration = player.play(audio) else {
+                playbackFailed = true
+                isPlaying = false
+                return
+            }
             // Nachhall abwarten, damit die App sich nicht selbst hört.
             try? await Task.sleep(for: .seconds(duration + 0.5))
-            if !Task.isCancelled { self?.isPlaying = false }
+            if !Task.isCancelled { isPlaying = false }
         }
     }
 
@@ -177,17 +195,71 @@ final class AppModel {
         isPlaying = false
     }
 
+    func select(section: Int?) {
+        self.section = section
+        openPage()
+    }
+
+    /// Jeder Song merkt sich sein Tempo, die Lektionen teilen sich eins.
+    private var tempoKey: String { lesson?.song.map { "tempo-\($0.id)" } ?? "tempo" }
+
+    func importFile(_ url: URL) {
+        importError = nil
+        isMenuOpen = true
+        do {
+            let file = try TabFile(data: Data(contentsOf: url), fileName: url.lastPathComponent)
+            if let only = file.tracks.first, file.tracks.count == 1 { add(only, from: file) } else { pendingImport = file }
+        } catch let error as TabImportError {
+            importError = error.localizedDescription
+        } catch {
+            importError = "Die Datei lässt sich nicht öffnen: \(error.localizedDescription)"
+        }
+    }
+
+    func importFailed(_ error: Error) { importError = "Die Datei lässt sich nicht öffnen: \(error.localizedDescription)" }
+
+    func add(_ track: TabTrack, from file: TabFile) {
+        pendingImport = nil
+        let song = SongBuilder.build(file, track: track, id: "import-\(UUID().uuidString)").song
+        do {
+            try library.save(song)
+            showImported(library.load())
+            open(.lesson(song.id))
+        } catch {
+            importError = "Der Song lässt sich nicht speichern: \(error.localizedDescription)"
+        }
+    }
+
+    func delete(_ song: Song) {
+        do {
+            try library.delete(song)
+            if page == .lesson(song.id) { page = .tuner }
+            showImported(library.load())
+            defaults.removeObject(forKey: "tempo-\(song.id)")
+            completed.remove(song.id)
+            defaults.set(completed.sorted(), forKey: "completed")
+        } catch {
+            importError = "Der Song lässt sich nicht löschen: \(error.localizedDescription)"
+        }
+    }
+
+    private func showImported(_ songs: [Song]) {
+        imported = songs
+        importedLessons = Dictionary(songs.map { ($0.id, $0.lesson) }, uniquingKeysWith: { first, _ in first })
+    }
+
     private func openPage() {
         stopExample()
         playbackFailed = false
         tuner = TunerState()
         heard = nil
         stopPlaying()
-        if case .practice(let steps)? = lesson?.exercise {
-            session = PracticeSession(steps: steps)
-        } else {
-            session = nil
-        }
+        let song = lesson?.song
+        score = song?.score(section: section) ?? lesson?.score
+        highestFret = score?.steps.flatMap(\.step.positions).map(\.fret).max() ?? 0
+        session = score.map { PracticeSession(steps: $0.steps.map(\.step)) }
+        let saved = defaults.double(forKey: tempoKey)
+        tempo = saved > 0 ? saved : song?.startTempo ?? 60
     }
 
     private func receive(_ frame: AnalysisFrame) {
@@ -213,7 +285,8 @@ final class AppModel {
     }
 
     private func storeIfFinished() {
-        guard isLessonFinished, let lesson, !completed.contains(lesson.id) else { return }
+        // Ein einzelner Abschnitt ist noch nicht der ganze Song.
+        guard isLessonFinished, section == nil, let lesson, !completed.contains(lesson.id) else { return }
         completed.insert(lesson.id)
         defaults.set(completed.sorted(), forKey: "completed")
     }

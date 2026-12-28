@@ -37,6 +37,8 @@ final class GripTests: XCTestCase {
         let f = Grip(.chord(Chords.shape("F")))
         XCTAssertEqual(f.barre?.strings, 0...5)
         XCTAssertEqual(f.hint, "Barré im 1. Bund")
+        XCTAssertEqual(Grip(.chord(Chords.shape("F5-1"))).hint, "Ab dem 1. Bund")
+        XCTAssertEqual(Grip(.chord(Chords.shape("C"))).hint, "Offener Griff")
         XCTAssertNil(Grip(.chord(Chords.shape("C"))).barre)
         XCTAssertEqual(Grip(.note(NoteStep(FretPosition(5, 3), finger: 3))).hint, "Ringfinger, 3. Bund")
         XCTAssertEqual(Grip(.note(NoteStep(FretPosition(5, 0), finger: 1))).hint, "Leere Saite")

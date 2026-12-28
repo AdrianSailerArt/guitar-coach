@@ -25,6 +25,25 @@ public enum Fingering {
         let index = lowest <= 3 ? 1 : (highest - lowest > 3 ? lowest + 1 : lowest)
         return positions.map { NoteStep($0, finger: max(1, min(4, $0.fret - index + 1))) }
     }
+
+    /// Für lange Stücke: Die Hand bleibt liegen, solange die Töne in vier Bünde passen, dann wechselt sie die Lage.
+    static func assignInPlace(_ positions: [FretPosition]) -> [NoteStep] {
+        var result: [NoteStep] = []
+        var group: [FretPosition] = []
+        let close = {
+            let frets = group.map(\.fret).filter { $0 > 0 }
+            let index = (frets.max() ?? 1) <= 4 ? 1 : (frets.min() ?? 1)
+            result += group.map { NoteStep($0, finger: max(1, min(4, $0.fret - index + 1))) }
+            group = []
+        }
+        for position in positions {
+            let frets = (group + [position]).map(\.fret).filter { $0 > 0 }
+            if let low = frets.min(), let high = frets.max(), high - low > 3 { close() }
+            group.append(position)
+        }
+        close()
+        return result
+    }
 }
 
 /// Was die Griffvorschau zeigt.
@@ -97,7 +116,7 @@ public struct Grip: Equatable, Sendable {
             return active.finger == 0 ? "Leere Saite" : "\(Fingering.names[active.finger]), \(active.position.fret). Bund"
         }
         if let barre { return "Barré im \(barre.fret). Bund" }
-        return baseFret == 1 ? "Offener Griff" : "Ab dem \(baseFret). Bund"
+        return baseFret == 1 && !openStrings.isEmpty ? "Offener Griff" : "Ab dem \(baseFret). Bund"
     }
 
     /// Vollständige Beschreibung für VoiceOver.

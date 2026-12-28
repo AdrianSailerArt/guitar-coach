@@ -1,5 +1,6 @@
 import GuitarCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 @main
 struct GuitarCoachApp: App {
@@ -24,6 +25,7 @@ private struct ContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        @Bindable var model = model
         ZStack {
             GeometryReader { proxy in
                 VStack(spacing: 0) {
@@ -42,6 +44,21 @@ private struct ContentView: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: model.isMenuOpen)
         .background(Color.bg)
         .ignoresSafeArea()
+        // Alle Dateien wählbar, damit ein falsches Format eine Erklärung bekommt.
+        .fileImporter(isPresented: $model.isChoosingFile, allowedContentTypes: [.data]) { result in
+            switch result {
+            case .success(let url): model.importFile(url)
+            case .failure(let error): model.importFailed(error)
+            }
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let url = urls.first(where: \.isFileURL) else { return false }
+            model.importFile(url)
+            return true
+        }
+        .sheet(isPresented: Binding(get: { model.pendingImport != nil }, set: { if !$0 { model.pendingImport = nil } })) {
+            if let file = model.pendingImport { TrackPicker(file: file) }
+        }
     }
 
     @ViewBuilder private var stage: some View {
