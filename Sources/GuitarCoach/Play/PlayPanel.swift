@@ -33,11 +33,16 @@ struct PlayPanel: View {
         if let calibration = model.calibration {
             CalibrationPanel(calibration: calibration)
         } else if let play = model.play, play.isFinished {
-            PlayResult(results: play.results)
+            PlayResult(results: play.results, hintCount: play.hintCount)
         } else {
-            StepHero(label: model.currentStep?.label ?? "", upcoming: model.upcomingLabels) {
+            StepHero(label: model.currentStep?.label ?? "", upcoming: model.upcomingLabels, instruction: model.currentStep?.instruction) {
                 if let play = model.play {
-                    PlayFeedbackView(play: play)
+                    if model.currentStep?.isBend == true, play.bendCents != nil {
+                        BendMeter(cents: play.bendCents)
+                    } else {
+                        PlayFeedbackView(play: play)
+                    }
+                    TechniqueNotice(hint: play.hint)
                 } else if model.latency == nil {
                     Notice(tone: .warning, text: "Miss dein Mikrofon einmal ein, damit „zu früh“ und „zu spät“ stimmen.")
                 } else {
@@ -130,6 +135,7 @@ private struct PlayFeedbackView: View {
 private struct PlayResult: View {
     @Environment(AppModel.self) private var model
     let results: [PlaySession.Result?]
+    let hintCount: Int
 
     var body: some View {
         let summary = PlaySummary(results)
@@ -144,7 +150,8 @@ private struct PlayResult: View {
                 TimingBand(results: results.compactMap { $0 }).frame(maxWidth: 620).frame(height: 62)
                 Text(tendency(summary)).font(.lead).foregroundStyle(Color.fg)
             }
-            Text("\(summary.early) zu früh, \(summary.late) zu spät" + (summary.skipped > 0 ? ", \(summary.skipped) übersprungen" : ""))
+            Text("\(summary.early) zu früh, \(summary.late) zu spät" + (summary.skipped > 0 ? ", \(summary.skipped) übersprungen" : "")
+                + (hintCount > 0 ? ", \(hintCount) \(hintCount == 1 ? "Hinweis" : "Hinweise") zur Technik" : ""))
                 .font(.bodyText).foregroundStyle(Color.fgMuted)
             HStack(spacing: 10) {
                 UiButton(title: "Noch einmal", icon: "arrow.counterclockwise", kind: .primary) { model.startPlaying() }

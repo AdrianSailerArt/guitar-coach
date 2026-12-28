@@ -14,6 +14,8 @@ public struct Lesson: Identifiable, Sendable {
     public let exercise: Exercise
     /// Songs haben Abschnitte, einen eigenen Rhythmus und ein eigenes Tempo.
     public var song: Song? = nil
+    /// Notenlängen in Schlägen. Ohne Angabe gilt der Rhythmus aus `score`.
+    public var beats: [Double]? = nil
 }
 
 public struct Level: Identifiable, Sendable {
@@ -42,6 +44,14 @@ private func picked(_ ids: String) -> Exercise {
 private func chugs(_ ids: String) -> Exercise {
     let low = PracticeStep.note(NoteStep(FretPosition(0, 0), finger: 0))
     return .practice(ids.split(separator: " ").flatMap { [low, low, low, .chord(Chords.shape(String($0)))] })
+}
+/// Alle Einzeltöne mit dem Handballen gedämpft.
+private func palmMuted(_ exercise: Exercise) -> Exercise {
+    guard case .practice(let steps) = exercise else { return exercise }
+    return .practice(steps.map { step in
+        guard case .note(let note) = step else { return step }
+        return .note(NoteStep(note.position, finger: note.finger, technique: .palmMute))
+    })
 }
 private func upAndDown(_ scale: [FretPosition]) -> Exercise { notes(scale + scale.reversed().dropFirst()) }
 
@@ -228,12 +238,12 @@ public enum Course {
         Lesson(id: "m-gallop", title: "Galopp", goal: "Der Rhythmus, der Metal antreibt.",
                text: "Lang, kurz, kurz: Dieses Muster läuft durch das ganze Riff. Dämpfe die Saiten mit dem Handballen am Steg.",
                tip: "Zähle „eins und-und, zwei und-und“ und bleib locker im Handgelenk.",
-               exercise: melody([40, 40, 40, 40, 40, 40, 43, 43, 43, 45, 45, 45,
-                                 40, 40, 40, 40, 40, 40, 47, 47, 47, 46, 45, 43])),
+               exercise: palmMuted(melody([40, 40, 40, 40, 40, 40, 43, 43, 43, 45, 45, 45,
+                                           40, 40, 40, 40, 40, 40, 47, 47, 47, 46, 45, 43]))),
         Lesson(id: "m-chug", title: "Chugs und Akzente", goal: "Gedämpfte Bässe gegen offene Powerchords.",
                text: "Drei gedämpfte Schläge auf die leere E-Saite, dann ein Powerchord mit vollem Druck.",
                tip: "Hebe den Handballen nur für den Powerchord vom Steg.",
-               exercise: chugs("G5-3 A5-5 F5-1 G5-3 C5-3 A5-5 F#5-2 F5-1")),
+               exercise: palmMuted(chugs("G5-3 A5-5 F5-1 G5-3 C5-3 A5-5 F#5-2 F5-1"))),
         Lesson(id: "m-chromatic", title: "Chromatisches Riff", goal: "Powerchords in Halbtonschritten.",
                text: "E5 bleibt der Mittelpunkt, dazwischen drängen F5, G5 und Fis5. Die kleinen Schritte klingen bedrohlich.",
                tip: "Rutsche mit der ganzen Hand, die Griffform bleibt gleich.",
@@ -276,13 +286,24 @@ public enum Course {
 
     /// Bereiche neben den Stufen, ohne Freischalten.
     public static let songs = Level(id: 9, title: "Metal-Songs", lessons: MetalSongs.all.map(\.lesson))
-    public static let extras = [songs, rock, metal]
+    public static let techniques = Level(id: 11, title: "Techniken", lessons: TechniqueLessons.all)
+    public static let extras = [songs, rock, metal, techniques]
 
     public static let lessons = (levels + extras).flatMap(\.lessons)
 
     public static func lesson(after id: String) -> Lesson? {
         guard let index = lessons.firstIndex(where: { $0.id == id }), index + 1 < lessons.count else { return nil }
         return lessons[index + 1]
+    }
+
+    /// Kapitel für importierte Songs.
+    public static let importedID = 10
+    public static func imported(_ songs: [Song]) -> Level { Level(id: importedID, title: "Meine Songs", lessons: songs.map(\.lesson)) }
+
+    /// Nächste unerledigte Lektion ab der Einstiegsstufe, danach übersprungene Stufen, zuletzt die freien Bereiche.
+    public static func next(completed: Set<String>, entryLevel: Int) -> Lesson? {
+        let ordered = levels.filter { $0.id >= entryLevel } + levels.filter { $0.id < entryLevel } + extras
+        return ordered.flatMap(\.lessons).first { !completed.contains($0.id) }
     }
 
     /// Offen sind: alles bis zur ersten unerledigten Lektion, erledigte Lektionen und Stufen bis zum Einstieg.

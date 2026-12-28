@@ -18,9 +18,9 @@ struct NeckStage: View {
 
     private var ringing: Set<FretPosition> {
         if model.isTuning { return Set([model.tuner.string].compactMap { $0 }.map { FretPosition($0, 0) }) }
-        if case .chord(let shape)? = model.currentStep { return Set(shape.positions) }
+        if let chord = model.currentStep?.chord { return Set(chord.positions) }
         guard let heard = model.heard else { return [] }
-        if case .note(let note)? = model.currentStep, note.position.midi == heard { return [note.position] }
+        if case .note(let note)? = model.currentStep, note.midi == heard { return [note.position] }
         // Ohne Ziel die Lage mit dem niedrigsten Bund annehmen.
         return Set([Guitar.positions(of: heard).min { $0.fret < $1.fret }].compactMap { $0 })
     }
@@ -39,7 +39,7 @@ struct NeckStage: View {
             return [FretboardMark(id: "saite", position: open, kind: model.tuner.verdict == .inTune ? .correct : .target, label: Note.name(open.midi))]
         }
         switch model.currentStep {
-        case .chord(let shape):
+        case .chord(let shape), .strum(let shape, _):
             var used: [Int: Int] = [:]
             return shape.positions.map { position in
                 let finger = shape.fingers[position.string]
@@ -53,18 +53,18 @@ struct NeckStage: View {
             var upcoming: FretboardMark?
             if case .note(let next)? = model.nextStep, next.position != target {
                 upcoming = FretboardMark(id: "danach", position: next.position, kind: .upcoming,
-                                         label: Note.name(next.position.midi), finger: next.finger)
+                                         label: Note.name(next.midi), finger: next.finger)
             }
-            let heardTarget = model.heard == target.midi
+            let heardTarget = model.heard == note.midi
             return (heardTarget ? [] : heardMarks) + [upcoming].compactMap { $0 }
-                + [FretboardMark(id: "ziel", position: target, kind: heardTarget ? .correct : .target, label: Note.name(target.midi), finger: note.finger)]
+                + [FretboardMark(id: "ziel", position: target, kind: heardTarget ? .correct : .target, label: Note.name(note.midi), finger: note.finger)]
         case nil:
             return heardMarks
         }
     }
 
     private var mutedStrings: Set<Int> {
-        guard case .chord(let shape)? = model.currentStep else { return [] }
+        guard let shape = model.currentStep?.chord else { return [] }
         return Set(shape.frets.indices.filter { shape.frets[$0] == nil })
     }
 

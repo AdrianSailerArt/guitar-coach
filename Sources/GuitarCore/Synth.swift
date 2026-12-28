@@ -36,6 +36,41 @@ public enum Synth {
         }
     }
 
+    /// Wechsel der Tonhöhe ohne neuen Anschlag, gemessen ab dem gezupften Ton. Dauer 0 = sprunghaft.
+    public struct Glide: Sendable {
+        let time: Double
+        let semitones: Int
+        let duration: Double
+    }
+
+    /// Einmal gezupft, danach gebunden, gerutscht oder gezogen: Der Klang wird entsprechend schneller oder langsamer gelesen.
+    public static func pluck(midi: Int, glides: [Glide], sampleRate: Double, duration: Double) -> [Float] {
+        guard !glides.isEmpty else { return pluck(midi: midi, sampleRate: sampleRate, duration: duration) }
+        let highest = Double(max(0, glides.map(\.semitones).max() ?? 0))
+        let source = pluck(midi: midi, sampleRate: sampleRate, duration: duration * pow(2, highest / 12) + 0.01)
+        var position = 0.0
+        return (0..<Int(duration * sampleRate)).map { index in
+            let time = Double(index) / sampleRate
+            var semitones = 0.0
+            for glide in glides where time >= glide.time {
+                let progress = glide.duration > 0 ? min(1, (time - glide.time) / glide.duration) : 1
+                semitones += (Double(glide.semitones) - semitones) * progress
+            }
+            let whole = Int(position)
+            guard whole + 1 < source.count else { return 0 }
+            let fraction = Float(position - Double(whole))
+            position += pow(2, semitones / 12)
+            return source[whole] * (1 - fraction) + source[whole + 1] * fraction
+        }
+    }
+
+    /// Mit dem Handballen gedämpft: kurz und dumpf.
+    public static func muted(midi: Int, sampleRate: Double, duration: Double) -> [Float] {
+        pluck(midi: midi, sampleRate: sampleRate, duration: duration).enumerated().map { index, sample in
+            sample * Float(exp(-Double(index) / sampleRate / 0.09))
+        }
+    }
+
     /// Mehrere Töne, leicht versetzt wie bei einem Abschlag.
     public static func strum(_ midis: [Int], sampleRate: Double, duration: Double) -> [Float] {
         var mix = [Float](repeating: 0, count: Int(duration * sampleRate))

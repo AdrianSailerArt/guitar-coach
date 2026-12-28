@@ -6,11 +6,23 @@ public struct NoteStep: Hashable, Sendable {
     /// 1–4, 0 = leere Saite.
     public let finger: Int
     public let heldChord: ChordShape?
+    public let technique: Technique?
 
-    public init(_ position: FretPosition, finger: Int, heldChord: ChordShape? = nil) {
+    public init(_ position: FretPosition, finger: Int, heldChord: ChordShape? = nil, technique: Technique? = nil) {
+        self.technique = technique
         self.position = position
         self.finger = position.fret == 0 ? 0 : finger
         self.heldChord = heldChord
+    }
+
+    /// Klingender Ton. Beim Ziehen liegt er über dem gegriffenen.
+    public var midi: Int { if case .bend(let semitones)? = technique { position.midi + semitones } else { position.midi } }
+    public var isBend: Bool { midi != position.midi }
+
+    /// Beim Rutschen klingen die Bünde dazwischen kurz mit, das ist kein falscher Ton.
+    func passes(_ played: Int, from start: Int?) -> Bool {
+        guard technique == .slide, let start else { return false }
+        return (min(start, midi)...max(start, midi)).contains(played)
     }
 }
 
@@ -71,7 +83,7 @@ public struct Grip: Equatable, Sendable {
 
     public init(_ step: PracticeStep) {
         switch step {
-        case .chord(let shape): self.init(shape, active: nil)
+        case .chord(let shape), .strum(let shape, _): self.init(shape, active: nil)
         case .note(let note):
             if let chord = note.heldChord {
                 self.init(chord, active: note.position)
@@ -83,7 +95,7 @@ public struct Grip: Equatable, Sendable {
 
     private init(single note: NoteStep) {
         let dot = Dot(position: note.position, finger: note.finger, isActive: true)
-        title = Note.name(note.position.midi)
+        title = Note.name(note.midi)
         dots = note.finger > 0 ? [dot] : []
         openStrings = note.finger > 0 ? [] : [dot]
         mutedStrings = []

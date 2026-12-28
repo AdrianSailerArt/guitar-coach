@@ -62,15 +62,40 @@ struct NoteLane: View {
                 let pill = Path(roundedRect: rect, cornerRadius: height / 2)
                 layer.fill(pill, with: .color(result?.timing == .exact ? .markCorrect : .finger(finger(item.step, position))))
                 if number == index { layer.stroke(pill, with: .color(.markHeard), lineWidth: 2) }
-                layer.draw(Text("\(position.fret)").font(.label).foregroundStyle(Color.onMark), at: CGPoint(x: left, y: y(position.string)))
+                layer.draw(Text("\(position.fret)" + (item.step.isBend ? item.step.technique?.mark ?? "" : "")).font(.label).foregroundStyle(Color.onMark),
+                           at: CGPoint(x: item.step.isBend ? left - 5 : left, y: y(position.string)), anchor: item.step.isBend ? .leading : .center)
             }
-            layer.draw(Text(item.step.label).font(.label).foregroundStyle(Color.markHeard), at: CGPoint(x: left, y: Self.header / 2))
+            if number > 0, let technique = item.step.technique, technique.isBound, !item.step.isBend,
+               let from = score.steps[number - 1].step.positions.first, let to = item.step.positions.first {
+                drawBow(layer, technique, from: CGPoint(x: x(score.steps[number - 1].start), y: y(from.string)),
+                        to: CGPoint(x: left, y: y(to.string)), rowHeight: rowHeight)
+            }
+            let label = item.step.technique == .palmMute ? "\(item.step.label) P.M." : item.step.label
+            layer.draw(Text(label).font(.label).foregroundStyle(Color.markHeard), at: CGPoint(x: left, y: Self.header / 2))
         }
 
         drawHit(context, rowHeight: rowHeight, y: y)
 
         // Die Linie pulsiert auf jedem Schlag.
         vertical(Self.lineX, .markHeard, 3 + 5 * CGFloat(max(0, 1 - pulse * 4)))
+    }
+
+    /// Verbindet gebundene Töne wie in Tabulaturen: Bogen für Hammer-on und Pull-off, Linie für den Slide.
+    private func drawBow(_ context: GraphicsContext, _ technique: Technique, from: CGPoint, to: CGPoint, rowHeight: CGFloat) {
+        let edge = from.y - rowHeight * 0.46
+        let middle = CGPoint(x: (from.x + to.x) / 2, y: edge - rowHeight * (technique == .slide ? 0.1 : 0.45))
+        let path = Path {
+            $0.move(to: CGPoint(x: from.x, y: edge))
+            if technique == .slide {
+                $0.addLine(to: CGPoint(x: to.x, y: edge))
+            } else {
+                $0.addQuadCurve(to: CGPoint(x: to.x, y: edge), control: CGPoint(x: middle.x, y: edge - rowHeight * 0.9))
+            }
+        }
+        context.stroke(path, with: .color(.markHeard), lineWidth: 2)
+        let badge = CGRect(x: middle.x - 9, y: middle.y - 9, width: 18, height: 18)
+        context.fill(Path(ellipseIn: badge), with: .color(.markHeard))
+        context.draw(Text(technique.mark).font(.meta.bold()).foregroundStyle(Color.onMark), at: middle)
     }
 
     /// Ringe an der Spiellinie, grün bei genau, gelb bei zu früh oder zu spät.
@@ -90,7 +115,7 @@ struct NoteLane: View {
     private func finger(_ step: PracticeStep, _ position: FretPosition) -> Int {
         switch step {
         case .note(let note): note.finger
-        case .chord(let shape): shape.fingers[position.string]
+        case .chord(let shape), .strum(let shape, _): shape.fingers[position.string]
         }
     }
 }

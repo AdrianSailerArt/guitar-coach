@@ -6,7 +6,7 @@ struct CurrentGrip: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let isCorrect = if case .note(let note)? = model.currentStep { model.heard == note.position.midi } else { model.isTuning && model.tuner.verdict == .inTune }
+        let isCorrect = if case .note(let note)? = model.currentStep { model.heard == note.midi } else { model.isTuning && model.tuner.verdict == .inTune }
         GripPreview(grip: grip, isCorrect: isCorrect, leftHanded: model.leftHanded).frame(width: 290).frame(maxHeight: 196)
     }
 

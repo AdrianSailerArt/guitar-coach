@@ -29,23 +29,3 @@ struct TopBar: View {
         .frame(height: 56)
     }
 }
-
-/// Dünne Linie am oberen Rand.
-struct ProgressLine: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let value: Double
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Color.surface
-                Color.success.frame(width: proxy.size.width * value)
-            }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: value)
-        }
-        .frame(height: 4)
-        .accessibilityElement()
-        .accessibilityLabel("Fortschritt")
-        .accessibilityValue("\(Int((value * 100).rounded())) Prozent")
-    }
-}
