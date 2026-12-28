@@ -1,0 +1,173 @@
+import Foundation
+
+/// Macht aus dem laufenden Tonstrom einzelne gespielte Töne.
+public struct NoteGate: Sendable {
+    private var candidate: Int?
+    private var stableFrames = 0
+    private var lastPlayed: Int?
+    private var recentLevels: [Double] = []
+
+    public init() {}
+
+    public mutating func feed(_ frame: AnalysisFrame) -> Int? {
+        // Deutlicher Pegelsprung = neuer Anschlag, auch bei gleicher Tonhöhe.
+        if let quietest = recentLevels.min(), frame.level > max(quietest, AnalysisFrame.minimumLevel) * 1.6 {
+            lastPlayed = nil
+            stableFrames = 0
+            recentLevels = []
+        }
+        recentLevels = (recentLevels + [frame.level]).suffix(4)
+
+        guard let midi = frame.pitch?.midi else {
+            candidate = nil
+            stableFrames = 0
+            return nil
+        }
+        stableFrames = midi == candidate ? stableFrames + 1 : 1
+        candidate = midi
+        guard stableFrames >= 3, midi != lastPlayed else { return nil }
+        lastPlayed = midi
+        return midi
+    }
+}
+
+public enum PracticeStep: Hashable, Sendable {
+    case note(NoteStep)
+    case chord(ChordShape)
+
+    public var label: String {
+        switch self {
+        case .note(let note): Note.name(note.position.midi)
+        case .chord(let shape): shape.name
+        }
+    }
+
+    public var positions: [FretPosition] {
+        switch self {
+        case .note(let note): [note.position]
+        case .chord(let shape): shape.positions
+        }
+    }
+}
+
+public enum PracticeFeedback: Equatable, Sendable {
+    case waiting
+    case correct(String)
+    case wrongNote(played: Int, target: Int)
+    case weakChord(missing: [Int])
+}
+
+public struct PracticeSession: Sendable {
+    public let steps: [PracticeStep]
+    public private(set) var index = 0
+    public private(set) var skipped = 0
+    public private(set) var feedback = PracticeFeedback.waiting
+    private var gate = NoteGate()
+    private var chordFrames = 0
+    private var weakFrames = 0
+
+    public init(steps: [PracticeStep]) { self.steps = steps }
+
+    public var current: PracticeStep? { index < steps.count ? steps[index] : nil }
+    public var isFinished: Bool { index >= steps.count }
+
+    public mutating func feed(_ frame: AnalysisFrame) {
+        switch current {
+        case .note(let note): feedNote(frame, target: note.position.midi)
+        case .chord(let shape): feedChord(frame, target: shape)
+        case nil: break
+        }
+    }
+
+    public mutating func skip() {
+        guard !isFinished else { return }
+        skipped += 1
+        advance(.waiting)
+    }
+
+    private mutating func feedNote(_ frame: AnalysisFrame, target: Int) {
+        guard let played = gate.feed(frame) else { return }
+        if played == target {
+            advance(.correct(Note.name(target)))
+        } else {
+            feedback = .wrongNote(played: played, target: target)
+        }
+    }
+
+    private mutating func feedChord(_ frame: AnalysisFrame, target: ChordShape) {
+        guard let notes = frame.notes else {
+            chordFrames = 0
+            weakFrames = 0
+            return
+        }
+        let match = ChordMatcher.match(notes, target: target)
+        chordFrames = match.isMatch ? chordFrames + 1 : 0
+        weakFrames = match.isMatch ? 0 : weakFrames + 1
+        if chordFrames >= 4 {
+            advance(.correct(target.name))
+        } else if weakFrames >= 14 {
+            feedback = .weakChord(missing: match.missing)
+        }
+    }
+
+    private mutating func advance(_ feedback: PracticeFeedback) {
+        index += 1
+        chordFrames = 0
+        weakFrames = 0
+        self.feedback = feedback
+    }
+}
+
+public struct TunerState: Sendable {
+    public enum Verdict: Sendable { case tooLow, tooHigh, inTune }
+
+    /// Fest gewählte Saite, nil = automatisch.
+    public var lockedString: Int? { didSet { reset() } }
+    public private(set) var string: Int?
+    public private(set) var cents: Double?
+    public private(set) var frequency: Double?
+    public private(set) var tuned: Set<Int> = []
+    private var recent: [Double] = []
+    private var stableFrames = 0
+
+    public init() {}
+
+    public var verdict: Verdict? {
+        cents.map { abs($0) <= 5 ? .inTune : ($0 < 0 ? .tooLow : .tooHigh) }
+    }
+
+    public mutating func feed(_ frame: AnalysisFrame) {
+        guard let pitch = frame.pitch else {
+            recent = []
+            stableFrames = 0
+            return
+        }
+        // Median glättet einzelne Ausreißer.
+        if let last = recent.last, abs(Note.midiValue(last) - Note.midiValue(pitch.frequency)) > 1 { recent = [] }
+        recent = (recent + [pitch.frequency]).suffix(5)
+        let smoothed = Pitch(frequency: recent.sorted()[recent.count / 2], clarity: pitch.clarity)
+        let nearest = Guitar.openStrings.indices.min {
+            abs(smoothed.cents(to: Guitar.openStrings[$0])) < abs(smoothed.cents(to: Guitar.openStrings[$1]))
+        } ?? 0
+        let selected = lockedString ?? nearest
+        if selected != string { stableFrames = 0 }
+        string = selected
+        frequency = smoothed.frequency
+        cents = smoothed.cents(to: Guitar.openStrings[selected])
+
+        stableFrames = verdict == .inTune ? stableFrames + 1 : 0
+        if stableFrames >= 8 {
+            tuned.insert(selected)
+        } else if let cents, abs(cents) > 10, recent.count == 5 {
+            tuned.remove(selected)
+        }
+    }
+
+    private mutating func reset() {
+        recent = []
+        stableFrames = 0
+        string = lockedString
+        cents = nil
+        frequency = nil
+    }
+}

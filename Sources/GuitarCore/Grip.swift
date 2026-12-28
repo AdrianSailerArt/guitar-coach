@@ -1,0 +1,110 @@
+import Foundation
+
+/// Ein einzelner Ton samt Greiffinger, optional aus einem liegenden Akkord heraus gezupft.
+public struct NoteStep: Hashable, Sendable {
+    public let position: FretPosition
+    /// 1–4, 0 = leere Saite.
+    public let finger: Int
+    public let heldChord: ChordShape?
+
+    public init(_ position: FretPosition, finger: Int, heldChord: ChordShape? = nil) {
+        self.position = position
+        self.finger = position.fret == 0 ? 0 : finger
+        self.heldChord = heldChord
+    }
+}
+
+public enum Fingering {
+    public static let names = ["leer", "Zeigefinger", "Mittelfinger", "Ringfinger", "Kleiner Finger"]
+
+    /// Ein Finger pro Bund. Umfasst die Lage fünf Bünde, streckt sich der Zeigefinger zurück.
+    public static func assign(_ positions: [FretPosition]) -> [NoteStep] {
+        let frets = positions.map(\.fret).filter { $0 > 0 }
+        let lowest = frets.min() ?? 1
+        let highest = frets.max() ?? 1
+        let index = lowest <= 3 ? 1 : (highest - lowest > 3 ? lowest + 1 : lowest)
+        return positions.map { NoteStep($0, finger: max(1, min(4, $0.fret - index + 1))) }
+    }
+}
+
+/// Was die Griffvorschau zeigt.
+public struct Grip: Equatable, Sendable {
+    public struct Dot: Equatable, Sendable {
+        public let position: FretPosition
+        public let finger: Int
+        /// Gerade anzuschlagen. Bei gezupften Akkorden liegt der Rest nur auf.
+        public let isActive: Bool
+    }
+
+    public let title: String
+    public let dots: [Dot]
+    public let openStrings: [Dot]
+    public let mutedStrings: Set<Int>
+    /// Oberster gezeigter Bund.
+    public let baseFret: Int
+    public let barre: (fret: Int, strings: ClosedRange<Int>)?
+    public static let rows = 4
+
+    public static func == (left: Grip, right: Grip) -> Bool {
+        left.title == right.title && left.dots == right.dots && left.openStrings == right.openStrings
+            && left.mutedStrings == right.mutedStrings && left.baseFret == right.baseFret
+    }
+
+    public init(_ step: PracticeStep) {
+        switch step {
+        case .chord(let shape): self.init(shape, active: nil)
+        case .note(let note):
+            if let chord = note.heldChord {
+                self.init(chord, active: note.position)
+            } else {
+                self.init(single: note)
+            }
+        }
+    }
+
+    private init(single note: NoteStep) {
+        let dot = Dot(position: note.position, finger: note.finger, isActive: true)
+        title = Note.name(note.position.midi)
+        dots = note.finger > 0 ? [dot] : []
+        openStrings = note.finger > 0 ? [] : [dot]
+        mutedStrings = []
+        baseFret = max(1, note.position.fret - max(note.finger, 1) + 1)
+        barre = nil
+    }
+
+    private init(_ shape: ChordShape, active: FretPosition?) {
+        let all = shape.positions.map {
+            Dot(position: $0, finger: shape.fingers[$0.string], isActive: active == nil || active == $0)
+        }
+        title = shape.name
+        dots = all.filter { $0.position.fret > 0 }
+        openStrings = all.filter { $0.position.fret == 0 }
+        mutedStrings = Set(shape.frets.indices.filter { shape.frets[$0] == nil })
+        let frets = dots.map(\.position.fret)
+        baseFret = (frets.max() ?? 1) <= Self.rows ? 1 : (frets.min() ?? 1)
+        let indexFinger = dots.filter { $0.finger == 1 }.map(\.position)
+        if indexFinger.count > 1, let first = indexFinger.first, let last = indexFinger.last {
+            barre = (first.fret, first.string...last.string)
+        } else {
+            barre = nil
+        }
+    }
+
+    public var usedFingers: Set<Int> { Set(dots.map(\.finger)) }
+
+    public var hint: String {
+        if let active = (dots + openStrings).first(where: \.isActive), dots.count + openStrings.count == 1 {
+            return active.finger == 0 ? "Leere Saite" : "\(Fingering.names[active.finger]), \(active.position.fret). Bund"
+        }
+        if let barre { return "Barré im \(barre.fret). Bund" }
+        return baseFret == 1 ? "Offener Griff" : "Ab dem \(baseFret). Bund"
+    }
+
+    /// Vollständige Beschreibung für VoiceOver.
+    public var spoken: String {
+        let pressed = dots.map { "\(Fingering.names[$0.finger]) auf Saite \(Guitar.stringNames[$0.position.string]), Bund \($0.position.fret)" }
+        let open = openStrings.map { "Saite \(Guitar.stringNames[$0.position.string]) leer" }
+        let muted = mutedStrings.sorted().map { "Saite \(Guitar.stringNames[$0]) nicht anschlagen" }
+        return (["\(title), \(hint)"] + pressed + open + muted).joined(separator: "; ")
+    }
+}
