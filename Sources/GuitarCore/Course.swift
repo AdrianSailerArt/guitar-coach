@@ -26,6 +26,21 @@ private func chords(_ ids: String, rounds: Int = 1) -> Exercise {
     let shapes = ids.split(separator: " ").map { PracticeStep.chord(Chords.shape(String($0))) }
     return .practice((0..<rounds).flatMap { _ in shapes })
 }
+/// Akkorde greifen und die Saiten einzeln hinauf und hinunter zupfen, acht Töne je Akkord.
+private func picked(_ ids: String) -> Exercise {
+    .practice(ids.split(separator: " ").flatMap { id -> [PracticeStep] in
+        let chord = Chords.shape(String(id))
+        let tones = chord.positions.suffix(5)
+        return (Array(tones) + tones.dropLast().dropFirst().reversed()).map {
+            .note(NoteStep($0, finger: chord.fingers[$0.string], heldChord: chord))
+        }
+    })
+}
+/// Drei Schläge auf die leere tiefe E-Saite, dann ein Powerchord.
+private func chugs(_ ids: String) -> Exercise {
+    let low = PracticeStep.note(NoteStep(FretPosition(0, 0), finger: 0))
+    return .practice(ids.split(separator: " ").flatMap { [low, low, low, .chord(Chords.shape(String($0)))] })
+}
 private func upAndDown(_ scale: [FretPosition]) -> Exercise { notes(scale + scale.reversed().dropFirst()) }
 
 public enum Course {
@@ -120,13 +135,7 @@ public enum Course {
             Lesson(id: "5-arpeggio", title: "Akkorde zerlegen", goal: "Am, F, C und G als Einzeltöne.",
                    text: "Greife den ganzen Akkord und zupfe die Saiten nacheinander. So entsteht Fingerpicking.",
                    tip: "Der Daumen spielt die Basssaiten, Zeige-, Mittel- und Ringfinger die hohen Saiten.",
-                   exercise: .practice(["Am", "F", "C", "G"].flatMap { id -> [PracticeStep] in
-                       let chord = Chords.shape(id)
-                       let tones = chord.positions.suffix(5)
-                       return (Array(tones) + tones.dropLast().dropFirst().reversed()).map {
-                           PracticeStep.note(NoteStep($0, finger: chord.fingers[$0.string], heldChord: chord))
-                       }
-                   })),
+                   exercise: picked("Am F C G")),
         ]),
         Level(id: 6, title: "Profi", lessons: [
             Lesson(id: "6-251", title: "II-V-I in C-Dur", goal: "Die wichtigste Jazzverbindung.",
@@ -158,7 +167,115 @@ public enum Course {
         ]),
     ]
 
-    public static let lessons = levels.flatMap(\.lessons)
+    /// Eigene Riffs und gemeinfreie Lieder. Immer offen, unabhängig vom Fortschritt im Kurs.
+    public static let rock = Level(id: 7, title: "Rock", lessons: [
+        Lesson(id: "r-power", title: "Erste Powerchords", goal: "Der Grundbaustein der Rockmusik.",
+               text: "Powerchords haben nur Grundton und Quinte, weder Dur noch Moll. Schlage nur die zwei bis drei markierten Saiten an.",
+               tip: "Die übrigen Saiten dämpfst du mit der flach aufliegenden Greifhand.",
+               exercise: chords("E5 A5 D5 A5", rounds: 3)),
+        Lesson(id: "r-shift", title: "Powerchords verschieben", goal: "Ein Griff, alle Tonarten.",
+               text: "Zeige-, Ring- und kleiner Finger behalten ihre Form und rutschen gemeinsam über den Hals.",
+               tip: "Löse beim Rutschen nur den Druck, nicht den Kontakt zur Saite.",
+               exercise: chords("G5-3 C5-3 A5-5 D5-5", rounds: 3)),
+        Lesson(id: "r-riff", title: "Riff in E", goal: "Ein treibendes Riff auf den tiefen Saiten.",
+               text: "Die leere E-Saite treibt, dazwischen steigen kurze Töne auf. Spiele alles mit Abschlägen.",
+               tip: "Lege den Handballen leicht auf den Steg, dann klingt das Riff kurz und druckvoll.",
+               exercise: melody([40, 40, 43, 45, 40, 40, 47, 45, 40, 40, 43, 45, 46, 45, 43, 40])),
+        Lesson(id: "r-three", title: "Drei-Akkorde-Rock", goal: "E, D und A mit Zug nach vorn.",
+               text: "E klingt einen ganzen Takt, D und A teilen sich den nächsten. Daraus sind unzählige Rocksongs gebaut.",
+               tip: "Greife D schon vor, während E noch klingt.",
+               exercise: chords("E D A", rounds: 4)),
+        Lesson(id: "r-boogie", title: "Boogie in A", goal: "Zwölf Takte Rock ’n’ Roll.",
+               text: "Der Zeigefinger bleibt im 2. Bund liegen, der Ringfinger tippt im 4. Bund dazu. Immer nur zwei Saiten.",
+               tip: "Das Muster bleibt gleich und wandert nur auf andere Saiten.",
+               exercise: chords("A A A A D D A A E D A E".split(separator: " ").map { "\($0)5-2 \($0)6-2" }.joined(separator: " "))),
+        Lesson(id: "r-rising-sun", title: "House of the Rising Sun", goal: "Ein Traditional, das Rockgeschichte schrieb.",
+               text: "Das alte amerikanische Lied steht im Dreiertakt, ein Akkord pro Takt. Nur das lange E klingt zwei Takte.",
+               tip: "Ist das F zu schwer, lass die zwei tiefen Saiten weg. Die App erkennt auch das kleine F.",
+               exercise: chords("Am C D F Am C E Am C D F Am E Am E")),
+        Lesson(id: "r-sailor", title: "Drunken Sailor", goal: "Ein Shanty, das auch Rockbands lieben.",
+               text: "Das Seemannslied steht in A-Dorisch und bleibt in den ersten fünf Bünden. Die vielen gleichen Töne brauchen einen klaren Anschlag.",
+               tip: "Schlage Achtel abwechselnd ab und auf.",
+               exercise: melody([64, 64, 64, 64, 64, 64, 64, 57, 60, 64, 62, 62, 62, 62, 62, 62, 62, 55, 59, 62,
+                                 64, 64, 64, 64, 64, 64, 64, 66, 67, 69, 67, 64, 62, 59, 57, 57])),
+        Lesson(id: "r-solo", title: "Solo in a-Moll", goal: "Ein kurzes Rocksolo in der Pentatonik.",
+               text: "Alle Töne liegen in der Form ab dem 5. Bund. Es passt über A5, C5 und D5.",
+               tip: "Lass den letzten Ton lange stehen und bewege den Finger leicht, das ist Vibrato.",
+               exercise: notes([(3, 5), (3, 7), (4, 5), (4, 8), (5, 5), (4, 8), (4, 5), (3, 7),
+                                (4, 5), (3, 7), (3, 5), (2, 7), (3, 5), (2, 7), (2, 5), (2, 7)].map { FretPosition($0.0, $0.1) })),
+        Lesson(id: "r-punk", title: "Punk-Powerchords", goal: "Schnelle Lagenwechsel mit einem Griff.",
+               text: "Vier Powerchords, zwei Schläge pro Griff. Die Hand springt zwischen dem 1. und 5. Bund.",
+               tip: "Schau auf den Zielbund des Zeigefingers, die anderen Finger folgen von allein.",
+               exercise: chords("A5-5 F5-1 C5-3 G5-3", rounds: 4)),
+        Lesson(id: "r-riff-a", title: "Riff in A", goal: "Ein Bluesrock-Riff mit Blue Note.",
+               text: "Die leere A-Saite ist dein Anker. Das Dis im 1. Bund der D-Saite sorgt für die Reibung.",
+               tip: "Spiele das Dis kurz und lauf sofort weiter.",
+               exercise: melody([45, 45, 48, 50, 45, 51, 50, 48, 45, 45, 48, 50, 52, 50, 48, 45])),
+        Lesson(id: "r-ballad", title: "Rockballade", goal: "Zerlegte Akkorde für ruhige Strophen.",
+               text: "Greife Em, C, G und Am als ganze Akkorde und zupfe die Saiten in Achteln hinauf und hinunter.",
+               tip: "Lass alle Töne ineinander klingen, bis der nächste Akkord kommt.",
+               exercise: picked("Em C G Am")),
+        Lesson(id: "r-canon", title: "Pachelbels Kanon", goal: "Die Barockfolge, die im Rock weiterlebt.",
+               text: "Acht Akkorde, ein Takt pro Griff: D, A, Hm, Fism, G, D, G, A. Hm und Fism sind Barrégriffe.",
+               tip: "Von Hm zu Fism bleibt der Zeigefinger im 2. Bund und legt sich über alle Saiten.",
+               exercise: chords("D A Bm F#m G D G A")),
+    ])
+
+    /// Eigene Riffs und gemeinfreie Klassiker. Immer offen.
+    public static let metal = Level(id: 8, title: "Metal", lessons: [
+        Lesson(id: "m-gallop", title: "Galopp", goal: "Der Rhythmus, der Metal antreibt.",
+               text: "Lang, kurz, kurz: Dieses Muster läuft durch das ganze Riff. Dämpfe die Saiten mit dem Handballen am Steg.",
+               tip: "Zähle „eins und-und, zwei und-und“ und bleib locker im Handgelenk.",
+               exercise: melody([40, 40, 40, 40, 40, 40, 43, 43, 43, 45, 45, 45,
+                                 40, 40, 40, 40, 40, 40, 47, 47, 47, 46, 45, 43])),
+        Lesson(id: "m-chug", title: "Chugs und Akzente", goal: "Gedämpfte Bässe gegen offene Powerchords.",
+               text: "Drei gedämpfte Schläge auf die leere E-Saite, dann ein Powerchord mit vollem Druck.",
+               tip: "Hebe den Handballen nur für den Powerchord vom Steg.",
+               exercise: chugs("G5-3 A5-5 F5-1 G5-3 C5-3 A5-5 F#5-2 F5-1")),
+        Lesson(id: "m-chromatic", title: "Chromatisches Riff", goal: "Powerchords in Halbtonschritten.",
+               text: "E5 bleibt der Mittelpunkt, dazwischen drängen F5, G5 und Fis5. Die kleinen Schritte klingen bedrohlich.",
+               tip: "Rutsche mit der ganzen Hand, die Griffform bleibt gleich.",
+               exercise: chords("E5 F5-1 E5 G5-3 E5 F#5-2 E5 F5-1", rounds: 2)),
+        Lesson(id: "m-tritone", title: "Tritonus-Riff", goal: "Das Intervall des Teufels.",
+               text: "Von E nach Ais sind es sechs Halbtöne. Dieser Sprung gibt dem Riff seinen düsteren Klang.",
+               tip: "Greife das Ais fest im 1. Bund der A-Saite, sonst schnarrt es.",
+               exercise: melody([40, 40, 46, 45, 40, 40, 43, 41, 40, 40, 46, 47, 46, 43, 41, 40])),
+        Lesson(id: "m-phrygian", title: "E-Phrygisch", goal: "Die Tonleiter für Metal-Riffs.",
+               text: "Der Halbton von E nach F direkt am Grundton macht Phrygisch so finster. Eine Oktave hinauf und zurück.",
+               tip: "Erfinde danach ein eigenes Riff, das nur E, F und G benutzt.",
+               exercise: melody([40, 41, 43, 45, 47, 48, 50, 52, 50, 48, 47, 45, 43, 41, 40, 40])),
+        Lesson(id: "m-king", title: "In der Halle des Bergkönigs", goal: "Griegs Thema als Metal-Riff.",
+               text: "Edvard Griegs Melodie steht hier in a-Moll auf den tiefen Saiten. Beginne leise und steigere Tempo und Lautstärke.",
+               tip: "Schlage alle Achtel im Wechsel ab und auf.",
+               exercise: melody([45, 47, 48, 50, 52, 48, 52, 51, 47, 51, 50, 46, 50,
+                                 45, 47, 48, 50, 52, 48, 52, 57, 55, 52, 48, 52, 55])),
+        Lesson(id: "m-toccata", title: "Toccata in d-Moll", goal: "Der berühmteste Orgelanfang auf der Gitarre.",
+               text: "Der Anfang der Toccata, die Bach zugeschrieben wird. Der zweite Ruf antwortet eine Oktave tiefer.",
+               tip: "Halte die langen Töne aus, die Pausenwirkung macht die Spannung.",
+               exercise: melody([69, 67, 69, 67, 65, 64, 62, 61, 62, 57, 55, 57, 52, 53, 49, 50])),
+        Lesson(id: "m-fifth", title: "Beethovens Fünfte", goal: "Das härteste Riff von 1808.",
+               text: "Drei kurze Töne, ein langer: Das Schicksalsmotiv steht hier vereinfacht in e-Moll.",
+               tip: "Alle drei kurzen Töne gleich laut, der lange bekommt Vibrato.",
+               exercise: melody([59, 59, 59, 55, 57, 57, 57, 54, 59, 59, 59, 55, 60, 60, 60, 59, 67, 67, 67, 64,
+                                 59, 59, 59, 54, 60, 60, 60, 59, 69, 69, 69, 66])),
+        Lesson(id: "m-elise", title: "Für Elise", goal: "Ein Klavierklassiker als Metal-Melodie.",
+               text: "Beethovens Thema pendelt zwischen E und Dis und fällt dann in gebrochene Akkorde.",
+               tip: "Übe das Pendeln am Anfang einzeln, bis beide Töne gleich lang sind.",
+               exercise: melody([64, 63, 64, 63, 64, 59, 62, 60, 57, 48, 52, 57, 59, 52, 56, 59, 60, 52, 64, 63,
+                                 64, 63, 64, 59, 62, 60, 57, 48, 52, 57, 59, 52, 60, 59, 57])),
+        Lesson(id: "m-neoclassic", title: "Neoklassisches Solo", goal: "Arpeggien durch a-Moll.",
+               text: "Am, Dm und E als Einzeltöne über vier Saiten, das Gis bringt den barocken Klang. Alles liegt zwischen 4. und 7. Bund.",
+               tip: "Hebe jeden Finger nach dem Ton leicht an, damit die Töne getrennt klingen.",
+               exercise: notes([(2, 7), (3, 5), (4, 5), (5, 5), (4, 5), (3, 5),
+                                (2, 7), (3, 7), (4, 6), (5, 5), (4, 6), (3, 7),
+                                (2, 6), (3, 4), (4, 5), (5, 4), (4, 5), (3, 4),
+                                (2, 7), (3, 5), (4, 5), (5, 5)].map { FretPosition($0.0, $0.1) })),
+    ])
+
+    /// Bereiche neben den Stufen, ohne Freischalten.
+    public static let extras = [rock, metal]
+
+    public static let lessons = (levels + extras).flatMap(\.lessons)
 
     public static func lesson(after id: String) -> Lesson? {
         guard let index = lessons.firstIndex(where: { $0.id == id }), index + 1 < lessons.count else { return nil }
@@ -167,7 +284,7 @@ public enum Course {
 
     /// Offen sind: alles bis zur ersten unerledigten Lektion, erledigte Lektionen und Stufen bis zum Einstieg.
     public static func isUnlocked(_ lesson: Lesson, completed: Set<String>, entryLevel: Int) -> Bool {
-        if completed.contains(lesson.id) { return true }
+        if completed.contains(lesson.id) || extras.contains(where: { $0.lessons.contains { $0.id == lesson.id } }) { return true }
         guard let index = lessons.firstIndex(where: { $0.id == lesson.id }) else { return false }
         if index == 0 || completed.contains(lessons[index - 1].id) { return true }
         guard let level = levels.first(where: { $0.lessons.contains { $0.id == lesson.id } }) else { return false }

@@ -41,6 +41,36 @@ extension Lesson {
         case "3-greensleeves":
             let bars = [2, 1, 1.5, 0.5, 1]
             return Score(steps, beats: [1] + bars + bars + bars + [2, 1, 3], beatsPerBar: 3, pickup: 1)
+        case "r-riff", "r-riff-a", "r-solo", "m-tritone":
+            return Score(steps, beats: [Double](repeating: 0.5, count: 15) + [4.5])
+        case "r-three":
+            return Score(steps, beats: steps.indices.map { $0 % 3 == 0 ? 4 : 2 })
+        case "r-boogie", "r-punk", "m-chromatic":
+            return Score(steps, beats: steps.map { _ in 2 })
+        case "r-rising-sun":
+            return Score(steps, beats: steps.indices.map { $0 == 6 || $0 == steps.count - 1 ? 6 : 3 }, beatsPerBar: 3)
+        case "r-sailor":
+            let line = [1, 0.5, 0.5, 1, 0.5, 0.5, 1, 1, 1, 1]
+            return Score(steps, beats: line + line + line + [1, 1, 1, 1, 2, 2])
+        case "r-ballad":
+            return Score(steps, beats: steps.map { _ in 0.5 })
+        case "m-gallop":
+            return Score(steps, beats: steps.indices.map { $0 % 3 == 0 ? 1 : 0.5 })
+        case "m-king":
+            let run = [Double](repeating: 0.5, count: 6)
+            return Score(steps, beats: run + [1, 0.5, 0.5, 1, 0.5, 0.5, 1] + run + [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 2])
+        case "m-toccata":
+            return Score(steps, beats: [0.5, 0.5, 3, 0.5, 0.5, 0.5, 0.5, 0.5, 1.5, 0.5, 0.5, 3, 1, 1, 1, 5])
+        case "m-fifth":
+            return Score(steps, beats: steps.indices.map { $0 % 4 == 3 ? 2.5 : 0.5 }, pickup: 1.5)
+        case "m-elise":
+            let run = [Double](repeating: 0.5, count: 6)
+            let bar = [1.5, 0.5, 0.5, 0.5]
+            return Score(steps, beats: [0.5, 0.5] + run + bar + bar + bar + run + bar + bar + [2], beatsPerBar: 3, pickup: 1)
+        case "m-neoclassic":
+            return Score(steps, beats: [Double](repeating: 0.5, count: 21) + [1.5], beatsPerBar: 3)
+        case "m-chug":
+            return Score(steps, beats: steps.indices.map { [0.5, 0.5, 1, 2][$0 % 4] })
         default:
             return Score(steps, beats: steps.map { if case .chord = $0 { 4 } else { 1 } })
         }

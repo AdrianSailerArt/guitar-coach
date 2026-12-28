@@ -1,7 +1,7 @@
 # Gitarrenlehrer
 
 Native macOS-App (SwiftUI, ab macOS 14) zum Gitarrelernen: Stimmgerät, Ton- und Akkorderkennung übers Mikrofon,
-Kurs in sechs Stufen. Das Griffbrett ist immer sichtbar.
+Kurs in sechs Stufen, dazu Rock und Metal mit eigenen Riffs und gemeinfreien Liedern. Das Griffbrett ist immer sichtbar.
 
 ```bash
 ./scripts/build-app.sh

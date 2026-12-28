@@ -33,6 +33,24 @@ final class PracticeTests: XCTestCase {
         }
     }
 
+    func testMixedLessonCanBePlayedThrough() {
+        for lesson in Course.lessons {
+            guard case .practice(let steps) = lesson.exercise else { continue }
+            let chordCount = steps.filter { if case .chord = $0 { true } else { false } }.count
+            guard chordCount > 0, chordCount < steps.count else { continue }
+            var session = PracticeSession(steps: steps)
+            for step in steps {
+                if case .note(let note) = step {
+                    play([note.position.midi], seconds: 0.6, into: &session)
+                } else {
+                    AudioAnalyzer(sampleRate: 48_000).process(Synth.strum(step.positions.map(\.midi), sampleRate: 48_000, duration: 1.5))
+                        .forEach { session.feed($0) }
+                }
+            }
+            XCTAssertTrue(session.isFinished, "\(lesson.id): \(session.index)/\(steps.count)")
+        }
+    }
+
     func testSustainedNoteCountsOnce() {
         var session = PracticeSession(steps: [.note(NoteStep(FretPosition(5, 0), finger: 0)), .note(NoteStep(FretPosition(5, 0), finger: 0))])
         play([64], seconds: 2, into: &session)
@@ -73,8 +91,9 @@ final class PracticeTests: XCTestCase {
 
     func testUnlocking() {
         let open = { (done: Set<String>, entry: Int) in
-            Course.lessons.filter { Course.isUnlocked($0, completed: done, entryLevel: entry) }.map(\.id)
+            Course.levels.flatMap(\.lessons).filter { Course.isUnlocked($0, completed: done, entryLevel: entry) }.map(\.id)
         }
+        XCTAssertTrue(Course.extras.flatMap(\.lessons).allSatisfy { Course.isUnlocked($0, completed: [], entryLevel: 1) })
         XCTAssertEqual(open([], 1), ["1-tune"])
         XCTAssertEqual(open(["1-tune"], 1), ["1-tune", "1-open"])
         XCTAssertEqual(open([], 2), ["1-tune", "1-open", "1-fingers", "1-ode", "2-em-am"])

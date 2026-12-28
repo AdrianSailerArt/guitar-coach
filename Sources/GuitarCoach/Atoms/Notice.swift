@@ -6,6 +6,7 @@ struct Notice: View {
 
     let tone: Tone
     let text: String
+    var font = Font.heading
 
     private var color: Color {
         switch tone {
@@ -27,7 +28,7 @@ struct Notice: View {
 
     var body: some View {
         Label(text, systemImage: icon)
-            .font(.heading)
+            .font(font)
             .foregroundStyle(color)
             .fixedSize(horizontal: false, vertical: true)
     }

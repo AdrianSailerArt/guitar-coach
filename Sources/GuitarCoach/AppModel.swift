@@ -1,5 +1,6 @@
 import GuitarCore
 import Observation
+import QuartzCore
 import SwiftUI
 
 enum Page: Hashable {
@@ -14,6 +15,7 @@ final class AppModel {
     var page: Page { didSet { if page != oldValue { openPage() } } }
     var leftHanded: Bool { didSet { defaults.set(leftHanded, forKey: "leftHanded") } }
     var tuner = TunerState()
+    var isMenuOpen = false
     private(set) var session: PracticeSession?
     var mode = LessonMode.practice { didSet { if mode != oldValue { openPage() } } }
     /// Schläge pro Minute im Spielmodus.
@@ -89,6 +91,26 @@ final class AppModel {
         lesson?.score.map { PlaySession(score: $0, tempo: tempo, latency: 0, startTime: 0) }
     }
 
+    /// Anteil der laufenden Übung, 0…1.
+    var progress: Double {
+        if isTuning { return Double(tuner.tuned.count) / Double(Guitar.openStrings.count) }
+        if mode == .play { return play.map { Double($0.index) / Double($0.score.steps.count) } ?? 0 }
+        return session.map { Double($0.index) / Double($0.steps.count) } ?? 0
+    }
+
+    /// Die nächsten Schritte nach dem aktuellen.
+    var upcomingLabels: [String] {
+        if mode == .play {
+            return (play ?? previewPlay).map { play in play.score.steps.dropFirst(play.index + 1).prefix(5).map(\.step.label) } ?? []
+        }
+        return session.map { session in session.steps.dropFirst(session.index + 1).prefix(5).map(\.label) } ?? []
+    }
+
+    func open(_ page: Page) {
+        self.page = page
+        isMenuOpen = false
+    }
+
     func startPlaying() {
         calibration = nil
         play = lesson?.score.map { PlaySession(score: $0, tempo: tempo, latency: latency ?? 0, startTime: CACurrentMediaTime()) }
@@ -122,7 +144,7 @@ final class AppModel {
     func enter(level: Level) {
         entryLevel = max(entryLevel, level.id)
         defaults.set(entryLevel, forKey: "entryLevel")
-        if let first = level.lessons.first { page = .lesson(first.id) }
+        if let first = level.lessons.first { open(.lesson(first.id)) }
     }
 
     func restart() { openPage() }

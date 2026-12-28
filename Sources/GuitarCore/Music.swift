@@ -80,6 +80,8 @@ public struct ChordShape: Hashable, Sendable, Identifiable {
         frets.enumerated().compactMap { string, fret in fret.map { FretPosition(string, $0) } }
     }
 
+    /// Powerchords und Zweiklänge, also kein voller Akkord.
+    public var isPartial: Bool { pitchClasses.count < 3 }
     public var midis: [Int] { positions.map(\.midi) }
     public var pitchClasses: Set<Int> { Set(midis.map { $0 % 12 }) }
 }
@@ -109,6 +111,23 @@ public enum Chords {
         ChordShape("Dm7-5", "Dm7 (5. Lage)", "x57565", "013121"),
         ChordShape("G7-3", "G7 (3. Lage)", "353433", "131211"),
         ChordShape("Cmaj7-3", "Cmaj7 (3. Lage)", "x35453", "013241"),
+        ChordShape("F#m", "Fism", "244222", "134111"),
+        // Rock: Powerchords ohne Terz und die beiden Zweiklänge des Boogie.
+        ChordShape("E5", "E5", "022xxx", "012000"),
+        ChordShape("A5", "A5", "x022xx", "001200"),
+        ChordShape("D5", "D5", "xx023x", "000130"),
+        ChordShape("F5-1", "F5", "133xxx", "134000"),
+        ChordShape("F#5-2", "Fis5", "244xxx", "134000"),
+        ChordShape("G5-3", "G5", "355xxx", "134000"),
+        ChordShape("A5-5", "A5", "577xxx", "134000"),
+        ChordShape("C5-3", "C5", "x355xx", "013400"),
+        ChordShape("D5-5", "D5", "x577xx", "013400"),
+        ChordShape("E5-2", "E5", "02xxxx", "010000"),
+        ChordShape("E6-2", "E6", "04xxxx", "030000"),
+        ChordShape("A5-2", "A5", "x02xxx", "001000"),
+        ChordShape("A6-2", "A6", "x04xxx", "003000"),
+        ChordShape("D5-2", "D5", "xx02xx", "000100"),
+        ChordShape("D6-2", "D6", "xx04xx", "000300"),
         ChordShape("Bm7b5", "Hm7♭5", "x2323x", "013240"),
     ]
 

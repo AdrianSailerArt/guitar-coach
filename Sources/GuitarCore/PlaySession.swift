@@ -75,6 +75,13 @@ public struct PlaySession: Sendable {
         public let offset: Double
     }
 
+    /// Letzter Treffer, damit die Anzeige ihn kurz aufleuchten lassen kann.
+    public struct Hit: Sendable, Equatable {
+        public let index: Int
+        public let timing: Timing
+        public let time: Double
+    }
+
     public static let countIn = 4.0
 
     public let score: Score
@@ -85,6 +92,7 @@ public struct PlaySession: Sendable {
     /// Ein Eintrag je erledigtem Schritt, nil = übersprungen.
     public private(set) var results: [Result?] = []
     public private(set) var feedback = PlayFeedback.none
+    public private(set) var lastHit: Hit?
     private var anchorTime: Double
     private var anchorBeat = -PlaySession.countIn
     private var listener = StrikeListener()
@@ -165,6 +173,7 @@ public struct PlaySession: Sendable {
         }
         results.append(Result(timing: timing, offset: offset))
         feedback = .hit(timing, offset: offset)
+        lastHit = Hit(index: index, timing: timing, time: now)
         index += 1
     }
 }

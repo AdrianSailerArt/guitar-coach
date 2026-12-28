@@ -96,18 +96,29 @@ public enum ChordMatcher {
     }
 
     public static func match(_ notes: [Double], target: ChordShape) -> ChordMatch {
+        // Obertöne eines Einzeltons liegen höher als die gegriffenen Töne, deshalb zählt die Oktave.
+        let strongest = notes.max() ?? 0
+        let audible = Set(target.midis.filter { notes[$0] >= strongest * 0.2 }.map { $0 % 12 })
+        let missing = target.pitchClasses.subtracting(audible).sorted()
+
+        if target.isPartial {
+            // Zweiklänge stecken in vielen Akkorden, ein Vergleich hilft nicht. Hier zählt, dass in der Lage nichts
+            // Fremdes klingt, etwa eine Terz. Bis eine Sexte darüber, weiter oben liegen Obertöne.
+            let foreign = notes.enumerated()
+                .filter { $0.offset <= (target.midis.max() ?? 0) + 9 && !target.pitchClasses.contains($0.offset % 12) }
+                .map(\.element).max() ?? 0
+            let purity = strongest > 0 ? 1 - foreign / strongest : 0
+            return ChordMatch(isMatch: missing.isEmpty && purity >= 0.8, score: purity, missing: missing)
+        }
+
         let chroma = normalize((0..<12).map { pitchClass in
             stride(from: pitchClass, to: notes.count, by: 12).map { notes[$0] }.max() ?? 0
         })
         let score = similarity(chroma, target)
         let bestRival = Chords.all
-            .filter { $0.pitchClasses != target.pitchClasses }
+            .filter { !$0.isPartial && $0.pitchClasses != target.pitchClasses }
             .map { similarity(chroma, $0) }
             .max() ?? 0
-        // Obertöne eines Einzeltons liegen höher als die gegriffenen Töne, deshalb zählt die Oktave.
-        let strongest = notes.max() ?? 0
-        let audible = Set(target.midis.filter { notes[$0] >= strongest * 0.2 }.map { $0 % 12 })
-        let missing = target.pitchClasses.subtracting(audible).sorted()
         return ChordMatch(isMatch: score >= 0.8 && score >= bestRival && missing.isEmpty, score: score, missing: missing)
     }
 }

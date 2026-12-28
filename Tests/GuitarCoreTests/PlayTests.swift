@@ -48,8 +48,8 @@ final class PlayTests: XCTestCase {
         try XCTUnwrap(Course.lessons.first { $0.id == id }?.score)
     }
 
-    private func check(level: Int, tempo: Double, file: StaticString = #filePath, line: UInt = #line) {
-        for lesson in Course.levels[level - 1].lessons {
+    private func check(_ level: Level, tempo: Double, file: StaticString = #filePath, line: UInt = #line) {
+        for lesson in level.lessons {
             guard let score = lesson.score else { continue }
             let session = perform(score, tempo: tempo) { _ in 0 }
             XCTAssertTrue(session.isFinished, "\(lesson.id): \(session.index)/\(score.steps.count) \(session.feedback)", file: file, line: line)
@@ -58,14 +58,25 @@ final class PlayTests: XCTestCase {
         }
     }
 
-    func testLevel1OnTime() { check(level: 1, tempo: 60) }
-    func testLevel2OnTime() { check(level: 2, tempo: 60) }
-    func testLevel3OnTime() { check(level: 3, tempo: 60) }
-    func testLevel4OnTime() { check(level: 4, tempo: 60) }
-    func testLevel5OnTime() { check(level: 5, tempo: 60) }
-    func testLevel6OnTime() { check(level: 6, tempo: 60) }
-    func testLevel1Fast() { check(level: 1, tempo: 100) }
-    func testLevel3Fast() { check(level: 3, tempo: 100) }
+    func testLevel1OnTime() { check(Course.levels[0], tempo: 60) }
+    func testLevel2OnTime() { check(Course.levels[1], tempo: 60) }
+    func testLevel3OnTime() { check(Course.levels[2], tempo: 60) }
+    func testLevel4OnTime() { check(Course.levels[3], tempo: 60) }
+    func testLevel5OnTime() { check(Course.levels[4], tempo: 60) }
+    func testLevel6OnTime() { check(Course.levels[5], tempo: 60) }
+    func testRockOnTime() { check(Course.rock, tempo: 60) }
+    func testMetalOnTime() { check(Course.metal, tempo: 60) }
+    func testMetalFast() { check(Course.metal, tempo: 100) }
+    func testRockFast() { check(Course.rock, tempo: 100) }
+    func testLevel1Fast() { check(Course.levels[0], tempo: 100) }
+    func testLevel3Fast() { check(Course.levels[2], tempo: 100) }
+
+    func testExtraBarsAreComplete() throws {
+        for lesson in Course.extras.flatMap(\.lessons) {
+            let score = try XCTUnwrap(lesson.score)
+            XCTAssertEqual(score.length.truncatingRemainder(dividingBy: Double(score.beatsPerBar)), 0, lesson.id)
+        }
+    }
 
     func testEarlyExactLateNotes() throws {
         let offsets = [0.0, -0.2, 0.2, 0.05, -0.05]

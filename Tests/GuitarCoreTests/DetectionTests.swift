@@ -68,6 +68,10 @@ final class DetectionTests: XCTestCase {
         for shape in Chords.all { XCTAssertTrue(accepts(strum(shape.midis), shape), shape.id) }
     }
 
+    func testSmallFCountsAsF() {
+        XCTAssertTrue(accepts(strum([53, 57, 60, 65]), Chords.shape("F")))
+    }
+
     func testWrongChordsAreRejected() {
         var confusions: [String] = []
         for played in Chords.all {

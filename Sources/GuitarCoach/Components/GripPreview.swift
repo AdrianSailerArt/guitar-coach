@@ -1,6 +1,21 @@
 import GuitarCore
 import SwiftUI
 
+/// Der Griff zum aktuellen Schritt, in jeder Ansicht oben rechts direkt über dem Hals.
+struct CurrentGrip: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let isCorrect = if case .note(let note)? = model.currentStep { model.heard == note.position.midi } else { model.isTuning && model.tuner.verdict == .inTune }
+        GripPreview(grip: grip, isCorrect: isCorrect, leftHanded: model.leftHanded).frame(width: 290).frame(maxHeight: 196)
+    }
+
+    private var grip: Grip? {
+        if model.isTuning { return model.tuner.string.map { Grip(.note(NoteStep(FretPosition($0, 0), finger: 0))) } }
+        return model.currentStep.map(Grip.init)
+    }
+}
+
 /// Der aktuelle Griff als kleines Diagramm mit Hand: tiefe E-Saite links, Sattel oben.
 struct GripPreview: View {
     let grip: Grip?
@@ -19,9 +34,6 @@ struct GripPreview: View {
                 HandView(fingers: grip?.usedFingers ?? [], leftHanded: leftHanded).frame(width: 66, height: 104)
             }
         }
-        .padding(12)
-        .background(Color.bg, in: .rect(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.line) }
         .accessibilityElement()
         .accessibilityLabel("Griffvorschau")
         .accessibilityValue(grip?.spoken ?? "Kein Griff")
@@ -37,9 +49,9 @@ private struct GripDiagram: View {
         Canvas { context, size in
             let base = grip?.baseFret ?? 1
             let top: CGFloat = 20
-            let side: CGFloat = 12
+            let side: CGFloat = 20
             // Platz für die Bundzahl neben dem Diagramm.
-            let left: CGFloat = 26
+            let left: CGFloat = 34
             let stringGap = (size.width - left - side) / 5
             let fretGap = (size.height - top - 4) / CGFloat(Grip.rows)
             let x = { (string: Int) in left + CGFloat(leftHanded ? 5 - string : string) * stringGap }
