@@ -1,3 +1,4 @@
+import GuitarCore
 import SwiftUI
 
 /// Der aktuelle Ton oder Akkord, riesig, daneben was danach kommt und die Rückmeldung.
@@ -18,16 +19,16 @@ struct StepHero<Feedback: View>: View {
                 .fixedSize(horizontal: label.count <= 4, vertical: false)
                 .contentTransition(reduceMotion ? .identity : .numericText())
                 .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: label)
-                .accessibilityLabel("Spiele jetzt \(label)")
+                .accessibilityLabel(tr("Spiele jetzt \(label)", "Now play \(label)"))
             VStack(alignment: .leading, spacing: 12) {
                 if let next = upcoming.first {
                     HStack(spacing: 14) {
-                        Text("dann \(next)").foregroundStyle(Color.fg)
+                        Text(tr("dann \(next)", "then \(next)")).foregroundStyle(Color.fg)
                         Text(upcoming.dropFirst().joined(separator: "  ")).foregroundStyle(Color.fgMuted)
                     }
                     .font(.next).lineLimit(1)
                 } else {
-                    Text("Letzter Schritt").font(.next).foregroundStyle(Color.fgMuted)
+                    Text(tr("Letzter Schritt", "Last step")).font(.next).foregroundStyle(Color.fgMuted)
                 }
                 if let instruction { Text(instruction).font(.lead).foregroundStyle(Color.fg) }
                 feedback

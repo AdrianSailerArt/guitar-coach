@@ -25,8 +25,8 @@ struct GripPreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(grip?.title ?? "Griff").font(.heading).foregroundStyle(Color.fg)
-                Text(grip?.hint ?? "Noch kein Ton").font(.meta).foregroundStyle(Color.fgMuted)
+                Text(grip?.title ?? tr("Griff", "Chord shape")).font(.heading).foregroundStyle(Color.fg)
+                Text(grip?.hint ?? tr("Noch kein Ton", "No note yet")).font(.meta).foregroundStyle(Color.fgMuted)
             }
             .lineLimit(1)
             HStack(spacing: 14) {
@@ -35,8 +35,8 @@ struct GripPreview: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("Griffvorschau")
-        .accessibilityValue(grip?.spoken ?? "Kein Griff")
+        .accessibilityLabel(tr("Griffvorschau", "Fingering preview"))
+        .accessibilityValue(grip?.spoken ?? tr("Kein Griff", "No fingering"))
     }
 }
 

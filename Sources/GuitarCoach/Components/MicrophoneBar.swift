@@ -1,3 +1,4 @@
+import GuitarCore
 import SwiftUI
 
 /// Kleine Anzeige mit Pegel, im Menü lässt sich das Mikrofon wechseln.
@@ -7,12 +8,12 @@ struct MicrophoneMenu: View {
     var body: some View {
         if model.microphone == .listening {
             Menu {
-                Picker("Mikrofon", selection: Binding(get: { model.inputDevice ?? "" }, set: { model.selectInput($0) })) {
+                Picker(tr("Mikrofon", "Microphone"), selection: Binding(get: { model.inputDevice ?? "" }, set: { model.selectInput($0) })) {
                     ForEach(model.inputDevices) { Text($0.name).tag($0.id) }
                 }
                 .pickerStyle(.inline)
             } label: {
-                Label(model.isPlaying ? "Mikrofon pausiert" : "Mikrofon", systemImage: model.isPlaying ? "mic.slash" : "mic")
+                Label(model.isPlaying ? tr("Mikrofon pausiert", "Microphone paused") : tr("Mikrofon", "Microphone"), systemImage: model.isPlaying ? "mic.slash" : "mic")
                     .font(.label).foregroundStyle(Color.fgMuted)
             }
             .menuStyle(.borderlessButton)
@@ -33,17 +34,17 @@ struct MicrophoneProblem: View {
                 EmptyView()
             case .starting:
                 ProgressView().controlSize(.small)
-                Text("Mikrofon startet. Falls macOS fragt, erlaube den Zugriff.").font(.bodyText).foregroundStyle(Color.fg)
+                Text(tr("Mikrofon startet. Falls macOS fragt, erlaube den Zugriff.", "Starting the microphone. If macOS asks, allow access.")).font(.bodyText).foregroundStyle(Color.fg)
             case .denied:
-                Notice(tone: .danger, text: "Kein Zugriff auf das Mikrofon. Erlaube ihn in den Systemeinstellungen und starte die App neu.")
+                Notice(tone: .danger, text: tr("Kein Zugriff auf das Mikrofon. Erlaube ihn in den Systemeinstellungen und starte die App neu.", "No access to the microphone. Allow it in System Settings and restart the app."))
                 if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
-                    UiButton(title: "Einstellungen öffnen", icon: "gear") { NSWorkspace.shared.open(url) }
+                    UiButton(title: tr("Einstellungen öffnen", "Open settings"), icon: "gear") { NSWorkspace.shared.open(url) }
                 }
             case .noDevice:
-                Notice(tone: .danger, text: "Kein Mikrofon gefunden. Schließe eins an.")
+                Notice(tone: .danger, text: tr("Kein Mikrofon gefunden. Schließe eins an.", "No microphone found. Connect one."))
                 retry
             case .failed(let message):
-                Notice(tone: .danger, text: "Das Mikrofon startet nicht: \(message)")
+                Notice(tone: .danger, text: tr("Das Mikrofon startet nicht: \(message)", "The microphone won’t start: \(message)"))
                 retry
             }
         }
@@ -54,7 +55,7 @@ struct MicrophoneProblem: View {
     }
 
     private var retry: some View {
-        UiButton(title: "Erneut versuchen", icon: "arrow.clockwise") { model.startListening() }
+        UiButton(title: tr("Erneut versuchen", "Try again"), icon: "arrow.clockwise") { model.startListening() }
     }
 }
 

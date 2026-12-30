@@ -15,8 +15,8 @@ struct LessonMenu: View {
 
     var body: some View {
         let groups = [
-            ChapterGroup(title: "Kurs", levels: Course.levels),
-            ChapterGroup(title: "Technik und Stile", levels: [Course.techniques, Course.rock, Course.metal]),
+            ChapterGroup(title: tr("Kurs", "Course"), levels: Course.levels),
+            ChapterGroup(title: tr("Technik und Stile", "Technique and styles"), levels: [Course.techniques, Course.rock, Course.metal]),
             ChapterGroup(title: "Songs", levels: [Course.songs, model.importedLevel]),
         ]
         let chapters = groups.flatMap(\.levels)
@@ -31,8 +31,8 @@ struct LessonMenu: View {
                     .frame(width: 250)
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(spacing: 12) {
-                        UiSearchField(label: "Lektion oder Song suchen", text: $search)
-                        UiSegment(label: "Filter", options: [(LessonFilter.all, "Alle"), (.open, "Offen"), (.done, "Erledigt"), (.songs, "Songs")],
+                        UiSearchField(label: tr("Lektion oder Song suchen", "Search lessons and songs"), text: $search)
+                        UiSegment(label: "Filter", options: [(LessonFilter.all, tr("Alle", "All")), (.open, tr("Offen", "Open")), (.done, tr("Erledigt", "Done")), (.songs, "Songs")],
                                   selection: $filter)
                     }
                     if chapters.isEmpty { noResults } else { list(chapters) }
@@ -49,17 +49,27 @@ struct LessonMenu: View {
         .onChange(of: filter) { chapter = chapters.first?.id }
     }
 
+    /// Im schmalen Fenster passt der Titel der nächsten Lektion nicht immer neben die übrigen Knöpfe.
     private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            header(showsNextTitle: true)
+            header(showsNextTitle: false)
+        }
+    }
+
+    private func header(showsNextTitle: Bool) -> some View {
         @Bindable var model = model
         return HStack(spacing: 12) {
-            Text("Lektionen").font(.headline1).foregroundStyle(Color.fg).accessibilityAddTraits(.isHeader)
+            Text(tr("Lektionen", "Lessons")).fixedSize().font(.headline1).foregroundStyle(Color.fg).accessibilityAddTraits(.isHeader)
             Spacer()
-            Toggle("Linkshänder", isOn: $model.leftHanded).font(.bodyText).foregroundStyle(Color.fg).toggleStyle(.switch)
-            UiButton(title: "Stimmgerät", icon: "tuningfork") { model.open(.tuner) }
+            // Jede Sprache steht in sich selbst da, damit man sie auch in der falschen findet.
+            UiSegment(label: "Sprache / Language", options: [(Language.de, "Deutsch"), (.en, "English")], selection: $model.language)
+            Toggle(tr("Linkshänder", "Left-handed"), isOn: $model.leftHanded).fixedSize().font(.bodyText).foregroundStyle(Color.fg).toggleStyle(.switch)
+            UiButton(title: tr("Stimmgerät", "Tuner"), icon: "tuningfork") { model.open(.tuner) }
             if let next = model.nextLesson {
-                UiButton(title: "Weiter: \(next.title)", icon: "arrow.right", kind: .primary) { model.open(.lesson(next.id)) }
+                UiButton(title: tr("Weiter", "Next") + (showsNextTitle ? ": \(next.title)" : ""), icon: "arrow.right", kind: .primary) { model.open(.lesson(next.id)) }
             }
-            UiButton(title: "Schließen", icon: "xmark") { model.isMenuOpen = false }.keyboardShortcut(.cancelAction)
+            UiButton(title: tr("Schließen", "Close"), icon: "xmark") { model.isMenuOpen = false }.keyboardShortcut(.cancelAction)
         }
     }
 
@@ -82,9 +92,9 @@ struct LessonMenu: View {
 
     private var noResults: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Nichts gefunden").font(.heading).foregroundStyle(Color.fg)
-            Text("Zu dieser Suche und diesem Filter gibt es keine Lektion.").font(.bodyText).foregroundStyle(Color.fgMuted)
-            UiButton(title: "Alle anzeigen", icon: "arrow.counterclockwise") {
+            Text(tr("Nichts gefunden", "Nothing found")).font(.heading).foregroundStyle(Color.fg)
+            Text(tr("Zu dieser Suche und diesem Filter gibt es keine Lektion.", "No lesson matches this search and filter.")).font(.bodyText).foregroundStyle(Color.fgMuted)
+            UiButton(title: tr("Alle anzeigen", "Show all"), icon: "arrow.counterclockwise") {
                 search = ""
                 filter = .all
             }

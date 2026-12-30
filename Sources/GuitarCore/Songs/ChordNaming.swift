@@ -49,9 +49,7 @@ extension ChordShape {
         if let known = Chords.all.first(where: { $0.frets == frets }) {
             self = known
         } else {
-            let midis = frets.enumerated().compactMap { string, fret in fret.map { Guitar.openStrings[string] + $0 } }
-            self.init(id: frets.map { $0.map(String.init) ?? "x" }.joined(separator: "-"), name: ChordNaming.name(midis),
-                      frets: frets, fingers: ChordNaming.fingers(frets))
+            self.init(id: frets.map { $0.map(String.init) ?? "x" }.joined(separator: "-"), frets: frets, fingers: ChordNaming.fingers(frets))
         }
     }
 }

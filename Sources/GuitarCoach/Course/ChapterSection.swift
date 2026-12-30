@@ -14,7 +14,7 @@ struct ChapterSection: View {
         VStack(alignment: .leading, spacing: 6) {
             header
             if level.lessons.isEmpty {
-                Text("Importiere eine Tab-Datei oder ziehe sie ins Fenster: Guitar Pro 7 und 8 (.gp) oder MusicXML.")
+                Text(tr("Importiere eine Tab-Datei oder ziehe sie ins Fenster: Guitar Pro 7 und 8 (.gp) oder MusicXML.", "Import a tab file or drag it into the window: Guitar Pro 7 and 8 (.gp) or MusicXML."))
                     .font(.bodyText).foregroundStyle(Color.fgMuted).fixedSize(horizontal: false, vertical: true)
             }
             VStack(spacing: 0) {
@@ -27,12 +27,12 @@ struct ChapterSection: View {
                 }
             }
         }
-        .confirmationDialog("„\(songToDelete?.title ?? "")“ löschen?", isPresented: Binding(get: { songToDelete != nil }, set: { if !$0 { songToDelete = nil } }),
+        .confirmationDialog(tr("„\(songToDelete?.title ?? "")“ löschen?", "Delete “\(songToDelete?.title ?? "")”?"), isPresented: Binding(get: { songToDelete != nil }, set: { if !$0 { songToDelete = nil } }),
                             presenting: songToDelete) { song in
-            Button("Löschen", role: .destructive) { model.delete(song) }
-            Button("Abbrechen", role: .cancel) {}
+            Button(tr("Löschen", "Delete"), role: .destructive) { model.delete(song) }
+            Button(tr("Abbrechen", "Cancel"), role: .cancel) {}
         } message: { _ in
-            Text("Der Song verschwindet aus der App. Deine ursprüngliche Tab-Datei bleibt erhalten.")
+            Text(tr("Der Song verschwindet aus der App. Deine ursprüngliche Tab-Datei bleibt erhalten.", "The song will be removed from the app. Your original tab file stays where it is."))
         }
     }
 
@@ -44,13 +44,13 @@ struct ChapterSection: View {
                 Spacer(minLength: 0)
             } else {
                 ProgressLine(value: Double(done) / Double(level.lessons.count), track: .line).clipShape(.capsule)
-                Text("\(done) von \(level.lessons.count)").font(.meta).monospacedDigit().foregroundStyle(Color.fgMuted).fixedSize()
+                Text(tr("\(done) von \(level.lessons.count)", "\(done) of \(level.lessons.count)")).font(.meta).monospacedDigit().foregroundStyle(Color.fgMuted).fixedSize()
             }
             if isImported {
-                UiButton(title: "Importieren", icon: "square.and.arrow.down") { model.isChoosingFile = true }
+                UiButton(title: tr("Importieren", "Import"), icon: "square.and.arrow.down") { model.isChoosingFile = true }
             } else if let first = level.lessons.first, !model.isUnlocked(first) {
-                UiButton(title: "Einsteigen", icon: "arrow.right", kind: .quiet) { model.enter(level: level) }
-                    .accessibilityLabel("Bei Stufe \(level.id) einsteigen")
+                UiButton(title: tr("Einsteigen", "Start here"), icon: "arrow.right", kind: .quiet) { model.enter(level: level) }
+                    .accessibilityLabel(tr("Bei Stufe \(level.id) einsteigen", "Start at level \(level.id)"))
             }
         }
         .frame(minHeight: 38)
@@ -61,8 +61,8 @@ struct ChapterSection: View {
             Image(systemName: "trash").font(.bodyText).foregroundStyle(Color.fgMuted).frame(width: 36, height: 36).contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(song.title) löschen")
-        .help("Song löschen")
+        .accessibilityLabel(tr("\(song.title) löschen", "Delete \(song.title)"))
+        .help(tr("Song löschen", "Delete song"))
     }
 }
 
@@ -95,7 +95,7 @@ private struct LessonRow: View {
         .buttonStyle(.steady)
         .disabled(!isOpen)
         .onHover { isHovered = $0 }
-        .accessibilityValue(isDone ? "erledigt" : isOpen ? "offen" : "gesperrt")
+        .accessibilityValue(isDone ? tr("erledigt", "done") : isOpen ? tr("offen", "open") : tr("gesperrt", "locked"))
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 }

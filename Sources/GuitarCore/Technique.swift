@@ -23,11 +23,11 @@ public enum Technique: Hashable, Sendable {
 
     public var instruction: String {
         switch self {
-        case .hammerOn: "Hammer-on: Finger aufschlagen, nicht zupfen"
-        case .pullOff: "Pull-off: Finger seitlich abziehen, nicht zupfen"
-        case .slide: "Slide: Finger auf der Saite weiterrutschen"
-        case .bend(let semitones): "Bending: Saite einen \(semitones == 1 ? "Halbton" : "Ganzton") hochziehen"
-        case .palmMute: "Palm Mute: Handballen am Steg auflegen"
+        case .hammerOn: tr("Hammer-on: Finger aufschlagen, nicht zupfen", "Hammer-on: tap the finger down, don’t pluck")
+        case .pullOff: tr("Pull-off: Finger seitlich abziehen, nicht zupfen", "Pull-off: pull the finger off sideways, don’t pluck")
+        case .slide: tr("Slide: Finger auf der Saite weiterrutschen", "Slide: glide your finger along the string")
+        case .bend(let semitones): tr("Bending: Saite einen \(semitones == 1 ? "Halbton" : "Ganzton") hochziehen", "Bending: bend the string up a \(semitones == 1 ? "half" : "whole") step")
+        case .palmMute: tr("Palm Mute: Handballen am Steg auflegen", "Palm mute: rest the heel of your hand at the bridge")
         }
     }
 }

@@ -16,12 +16,21 @@ public struct SongEvent: Codable, Hashable, Sendable {
 }
 
 public struct SongSection: Codable, Hashable, Sendable {
-    public let title: String
+    private let name: Localized
     /// Länge jedes Takts in Vierteln.
     public let bars: [Double]
     /// Zeiten ab Beginn des Abschnitts.
     public let events: [SongEvent]
 
+    private enum CodingKeys: String, CodingKey { case name = "title", bars, events }
+
+    init(title: Localized, bars: [Double], events: [SongEvent]) {
+        name = title
+        self.bars = bars
+        self.events = events
+    }
+
+    public var title: String { name.text }
     public var length: Double { bars.reduce(0, +) }
 
     var steps: [TimedStep] {
@@ -37,21 +46,27 @@ public struct SongSection: Codable, Hashable, Sendable {
 
 public struct Song: Codable, Hashable, Sendable, Identifiable {
     public let id: String
-    public let title: String
-    public let artist: String
-    public let info: String
+    private let titleText: Localized
+    private let artistText: Localized
+    private let infoText: Localized
     /// Originaltempo in Schlägen pro Minute.
     public let tempo: Double
     public let sections: [SongSection]
 
-    public init(id: String, title: String, artist: String, info: String, tempo: Double, sections: [SongSection]) {
+    private enum CodingKeys: String, CodingKey { case id, titleText = "title", artistText = "artist", infoText = "info", tempo, sections }
+
+    init(id: String, title: Localized, artist: Localized, info: Localized, tempo: Double, sections: [SongSection]) {
         self.id = id
-        self.title = title
-        self.artist = artist
-        self.info = info
+        titleText = title
+        artistText = artist
+        infoText = info
         self.tempo = tempo
         self.sections = sections
     }
+
+    public var title: String { titleText.text }
+    public var artist: String { artistText.text }
+    public var info: String { infoText.text }
 
     public static let tempoRange = 40.0...140.0
 
@@ -77,8 +92,9 @@ public struct Song: Codable, Hashable, Sendable, Identifiable {
     }
 
     public var lesson: Lesson {
-        Lesson(id: id, title: title, goal: artist, text: info,
-               tip: "Übe zuerst einzelne Abschnitte. Sitzen sie, spiel den ganzen Song.",
+        Lesson(id: id, title: titleText, goal: artistText, text: infoText,
+               tip: Localized("Übe zuerst einzelne Abschnitte. Sitzen sie, spiel den ganzen Song.",
+                              "Practise single sections first. Once they feel solid, play the whole song."),
                exercise: .practice(score().steps.map(\.step)), song: self)
     }
 }

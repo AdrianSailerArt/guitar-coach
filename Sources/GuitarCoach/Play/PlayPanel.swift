@@ -44,9 +44,9 @@ struct PlayPanel: View {
                     }
                     TechniqueNotice(hint: play.hint)
                 } else if model.latency == nil {
-                    Notice(tone: .warning, text: "Miss dein Mikrofon einmal ein, damit „zu früh“ und „zu spät“ stimmen.")
+                    Notice(tone: .warning, text: tr("Miss dein Mikrofon einmal ein, damit „zu früh“ und „zu spät“ stimmen.", "Calibrate your microphone once so that “early” and “late” are accurate."))
                 } else {
-                    Text("Spiele jeden Ton, wenn er die weiße Linie erreicht.").font(.lead).foregroundStyle(Color.fgMuted)
+                    Text(tr("Spiele jeden Ton, wenn er die weiße Linie erreicht.", "Play each note when it reaches the white line.")).font(.lead).foregroundStyle(Color.fgMuted)
                 }
             }
         }
@@ -56,18 +56,18 @@ struct PlayPanel: View {
         if let play = model.play {
             HStack(spacing: 4) {
                 BeatPulse { play.score.count(at: play.beat(at: $0)) }.padding(.trailing, 16)
-                UiButton(title: "Stopp", icon: "stop.fill") { model.stopPlaying() }
-                UiButton(title: "Von vorn", icon: "arrow.counterclockwise", kind: .quiet) { model.startPlaying() }
-                UiButton(title: "Überspringen", icon: "forward.fill", kind: .quiet) { model.skipPlayStep() }
+                UiButton(title: tr("Stopp", "Stop"), icon: "stop.fill") { model.stopPlaying() }
+                UiButton(title: tr("Von vorn", "Start over"), icon: "arrow.counterclockwise", kind: .quiet) { model.startPlaying() }
+                UiButton(title: tr("Überspringen", "Skip"), icon: "forward.fill", kind: .quiet) { model.skipPlayStep() }
             }
         } else {
             HStack(spacing: 10) {
                 if model.latency == nil {
-                    UiButton(title: "Einmessen", icon: "metronome", kind: .primary) { model.startCalibration() }
-                    UiButton(title: "Ohne Einmessen spielen", icon: "play.fill") { model.startPlaying() }
+                    UiButton(title: tr("Einmessen", "Calibrate"), icon: "metronome", kind: .primary) { model.startCalibration() }
+                    UiButton(title: tr("Ohne Einmessen spielen", "Play without calibrating"), icon: "play.fill") { model.startPlaying() }
                 } else {
                     UiButton(title: "Start", icon: "play.fill", kind: .primary) { model.startPlaying() }
-                    UiButton(title: "Neu einmessen", icon: "metronome", kind: .quiet) { model.startCalibration() }
+                    UiButton(title: tr("Neu einmessen", "Recalibrate"), icon: "metronome", kind: .quiet) { model.startCalibration() }
                 }
                 TempoStepper()
                 SectionMenu().padding(.leading, 12)
@@ -85,7 +85,7 @@ private struct TempoStepper: View {
         Stepper(value: $model.tempo, in: model.lesson?.song == nil ? 40...100 : Song.tempoRange, step: 5) {
             Text("Tempo \(Int(model.tempo))").monospacedDigit().font(.bodyText).foregroundStyle(Color.fg)
         }
-        .accessibilityValue("\(Int(model.tempo)) Schläge pro Minute")
+        .accessibilityValue(tr("\(Int(model.tempo)) Schläge pro Minute", "\(Int(model.tempo)) beats per minute"))
     }
 }
 
@@ -95,7 +95,7 @@ private struct PlayFeedbackView: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.1)) { _ in
             if play.isWaiting(at: CACurrentMediaTime()), !isCorrection, let current = play.current {
-                Notice(tone: .neutral, text: "Ich warte auf \(current.step.label)", font: .feedback)
+                Notice(tone: .neutral, text: tr("Ich warte auf \(current.step.label)", "Waiting for \(current.step.label)"), font: .feedback)
             } else {
                 feedback
             }
@@ -113,21 +113,21 @@ private struct PlayFeedbackView: View {
     @ViewBuilder private var feedback: some View {
         switch play.feedback {
         case .none:
-            Notice(tone: .neutral, text: play.index == 0 ? "Zähl mit, dann geht es los" : "Weiter geht’s", font: .feedback)
+            Notice(tone: .neutral, text: play.index == 0 ? tr("Zähl mit, dann geht es los", "Count along, then off you go") : tr("Weiter geht’s", "Keep going"), font: .feedback)
         case .hit(let timing, let offset):
             let milliseconds = Int((abs(offset) * 1000).rounded())
-            let amount = milliseconds < 1000 ? "\(milliseconds) ms" : "mehr als 1 Sekunde"
+            let amount = milliseconds < 1000 ? "\(milliseconds) ms" : tr("mehr als 1 Sekunde", "more than 1 second")
             switch timing {
-            case .exact: Notice(tone: .success, text: "Genau", font: .feedback)
-            case .early: Notice(tone: .warning, text: "Zu früh, \(amount)", font: .feedback)
-            case .late: Notice(tone: .warning, text: "Zu spät, \(amount)", font: .feedback)
+            case .exact: Notice(tone: .success, text: tr("Genau", "Spot on"), font: .feedback)
+            case .early: Notice(tone: .warning, text: tr("Zu früh, \(amount)", "Early, \(amount)"), font: .feedback)
+            case .late: Notice(tone: .warning, text: tr("Zu spät, \(amount)", "Late, \(amount)"), font: .feedback)
             }
         case .wrongNote(let played, let target):
             Notice(tone: .danger, text: played % 12 == target % 12
-                ? "Richtiger Ton, aber falsche Oktave" : "Das war \(Note.name(played)), gesucht ist \(Note.name(target))", font: .feedback)
+                ? tr("Richtiger Ton, aber falsche Oktave", "Right note, wrong octave") : tr("Das war \(Note.name(played)), gesucht ist \(Note.name(target))", "That was \(Note.name(played)), looking for \(Note.name(target))"), font: .feedback)
         case .weakChord(let missing):
             Notice(tone: .danger, text: missing.isEmpty
-                ? "Akkord noch nicht sauber" : "Kaum zu hören: \(missing.map(Note.name).joined(separator: ", "))", font: .feedback)
+                ? tr("Akkord noch nicht sauber", "Chord not clean yet") : tr("Kaum zu hören", "Barely audible") + ": \(missing.map(Note.name).joined(separator: ", "))", font: .feedback)
         }
     }
 }
@@ -142,7 +142,7 @@ private struct PlayResult: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .firstTextBaseline, spacing: 16) {
                 Text("\(summary.exact)").font(.hero).foregroundStyle(summary.exact * 2 >= summary.total ? Color.success : .fg)
-                Text("von \(summary.total) genau im Takt").font(.headline1).foregroundStyle(Color.fg)
+                Text(tr("von \(summary.total) genau im Takt", "of \(summary.total) right on time")).font(.headline1).foregroundStyle(Color.fg)
             }
             .accessibilityElement(children: .combine)
             if model.lesson?.song != nil { SectionMenu() }
@@ -150,15 +150,15 @@ private struct PlayResult: View {
                 TimingBand(results: results.compactMap { $0 }).frame(maxWidth: 620).frame(height: 62)
                 Text(tendency(summary)).font(.lead).foregroundStyle(Color.fg)
             }
-            Text("\(summary.early) zu früh, \(summary.late) zu spät" + (summary.skipped > 0 ? ", \(summary.skipped) übersprungen" : "")
-                + (hintCount > 0 ? ", \(hintCount) \(hintCount == 1 ? "Hinweis" : "Hinweise") zur Technik" : ""))
+            Text(tr("\(summary.early) zu früh, \(summary.late) zu spät", "\(summary.early) early, \(summary.late) late") + (summary.skipped > 0 ? tr(", \(summary.skipped) übersprungen", ", \(summary.skipped) skipped") : "")
+                + (hintCount > 0 ? tr(", \(hintCount) \(hintCount == 1 ? "Hinweis" : "Hinweise") zur Technik", ", \(hintCount) technique \(hintCount == 1 ? "hint" : "hints")") : ""))
                 .font(.bodyText).foregroundStyle(Color.fgMuted)
             HStack(spacing: 10) {
-                UiButton(title: "Noch einmal", icon: "arrow.counterclockwise", kind: .primary) { model.startPlaying() }
+                UiButton(title: tr("Noch einmal", "Again"), icon: "arrow.counterclockwise", kind: .primary) { model.startPlaying() }
                 if let lesson = model.lesson, let next = Course.lesson(after: lesson.id), model.isUnlocked(next) {
-                    UiButton(title: "Weiter: \(next.title)", icon: "arrow.right") { model.open(.lesson(next.id)) }
+                    UiButton(title: tr("Weiter: \(next.title)", "Next: \(next.title)"), icon: "arrow.right") { model.open(.lesson(next.id)) }
                 }
-                UiButton(title: "Beenden", icon: "xmark", kind: .quiet) { model.stopPlaying() }
+                UiButton(title: tr("Beenden", "Finish"), icon: "xmark", kind: .quiet) { model.stopPlaying() }
                 TempoStepper()
             }
         }
@@ -166,9 +166,9 @@ private struct PlayResult: View {
 
     private func tendency(_ summary: PlaySummary) -> String {
         switch summary.tendency {
-        case .rushing: "Du bist meist etwas zu früh. Warte, bis die Note die Linie berührt."
-        case .steady: "Dein Timing liegt gut in der Mitte."
-        case .dragging: "Du bist meist etwas zu spät. Greife früher vor oder senke das Tempo."
+        case .rushing: tr("Du bist meist etwas zu früh. Warte, bis die Note die Linie berührt.", "You’re usually a bit early. Wait until the note touches the line.")
+        case .steady: tr("Dein Timing liegt gut in der Mitte.", "Your timing is nicely centred.")
+        case .dragging: tr("Du bist meist etwas zu spät. Greife früher vor oder senke das Tempo.", "You’re usually a bit late. Get your fingers ready sooner or lower the tempo.")
         }
     }
 }
@@ -179,6 +179,8 @@ private struct TimingBand: View {
     private static let range = 0.4
 
     var body: some View {
+        // Außerhalb der Zeichenfläche gelesen, sonst bemerkt SwiftUI den Sprachwechsel nicht.
+        let labels = tr(["zu früh", "genau", "zu spät"], ["early", "on time", "late"])
         Canvas { context, size in
             let x = { (offset: Double) in size.width * (0.5 + max(-Self.range, min(Self.range, offset)) / Self.range * 0.48) }
             context.fill(Path(roundedRect: CGRect(x: 0, y: 14, width: size.width, height: 8), cornerRadius: 4), with: .color(.line))
@@ -188,7 +190,7 @@ private struct TimingBand: View {
                 context.fill(Path(ellipseIn: dot), with: .color(result.timing == .exact ? .success : .warning))
                 context.stroke(Path(ellipseIn: dot), with: .color(.bg), lineWidth: 1.5)
             }
-            for (label, position) in [("zu früh", 0.06), ("genau", 0.5), ("zu spät", 0.94)] {
+            for (label, position) in zip(labels, [0.06, 0.5, 0.94]) {
                 context.draw(Text(label).font(.meta).foregroundStyle(Color.fgMuted), at: CGPoint(x: size.width * position, y: 48))
             }
         }
@@ -202,21 +204,21 @@ private struct CalibrationPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Mikrofon einmessen").font(.headline1).foregroundStyle(Color.fg).accessibilityAddTraits(.isHeader)
+            Text(tr("Mikrofon einmessen", "Calibrate the microphone")).font(.headline1).foregroundStyle(Color.fg).accessibilityAddTraits(.isHeader)
             switch calibration.outcome {
             case nil:
-                Text("Zähl vier Schläge mit. Schlage dann achtmal eine leere Saite an, immer genau wenn die Zahl wechselt.")
+                Text(tr("Zähl vier Schläge mit. Schlage dann achtmal eine leere Saite an, immer genau wenn die Zahl wechselt.", "Count four beats. Then pluck an open string eight times, each time exactly when the number changes."))
                     .font(.lead).foregroundStyle(Color.fg)
                 BeatPulse { (((Int(calibration.beat(at: $0).rounded(.down)) % 4) + 4) % 4, 4) }
-                Notice(tone: .neutral, text: "\(calibration.offsets.count) von \(Calibration.pulses) Anschlägen gehört")
-                UiButton(title: "Abbrechen", icon: "xmark") { model.stopPlaying() }
+                Notice(tone: .neutral, text: tr("\(calibration.offsets.count) von \(Calibration.pulses) Anschlägen gehört", "Heard \(calibration.offsets.count) of \(Calibration.pulses) plucks"))
+                UiButton(title: tr("Abbrechen", "Cancel"), icon: "xmark") { model.stopPlaying() }
             case .measured(let latency):
-                Notice(tone: .success, text: "Fertig eingemessen: \(Int((latency * 1000).rounded())) ms")
-                UiButton(title: "Weiter", icon: "arrow.right", kind: .primary) { model.stopPlaying() }
+                Notice(tone: .success, text: tr("Fertig eingemessen: \(Int((latency * 1000).rounded())) ms", "Calibrated: \(Int((latency * 1000).rounded())) ms"))
+                UiButton(title: tr("Weiter", "Continue"), icon: "arrow.right", kind: .primary) { model.stopPlaying() }
             case .uneven:
-                failed("Die Anschläge waren zu ungleichmäßig. Versuch es noch einmal ganz ruhig.")
+                failed(tr("Die Anschläge waren zu ungleichmäßig. Versuch es noch einmal ganz ruhig.", "The plucks were too uneven. Take it easy and try again."))
             case .tooFew:
-                failed("Zu wenige Anschläge gehört. Spiele etwas lauter oder näher am Mac.")
+                failed(tr("Zu wenige Anschläge gehört. Spiele etwas lauter oder näher am Mac.", "Didn’t hear enough plucks. Play a little louder or closer to your Mac."))
             }
         }
         .frame(maxWidth: 680, alignment: .leading)
@@ -225,8 +227,8 @@ private struct CalibrationPanel: View {
     @ViewBuilder private func failed(_ text: String) -> some View {
         Notice(tone: .warning, text: text)
         HStack {
-            UiButton(title: "Noch einmal", icon: "arrow.counterclockwise", kind: .primary) { model.startCalibration() }
-            UiButton(title: "Abbrechen", icon: "xmark") { model.stopPlaying() }
+            UiButton(title: tr("Noch einmal", "Again"), icon: "arrow.counterclockwise", kind: .primary) { model.startCalibration() }
+            UiButton(title: tr("Abbrechen", "Cancel"), icon: "xmark") { model.stopPlaying() }
         }
     }
 }

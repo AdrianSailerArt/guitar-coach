@@ -8,19 +8,19 @@ struct TopBar: View {
         @Bindable var model = model
         ZStack {
             HStack(spacing: 14) {
-                UiButton(title: "Lektionen", icon: "square.grid.2x2", kind: .quiet) { model.isMenuOpen = true }
+                UiButton(title: tr("Lektionen", "Lessons"), icon: "square.grid.2x2", kind: .quiet) { model.isMenuOpen = true }
                     .keyboardShortcut("l")
-                    .help("Lektionen öffnen (⌘L)")
-                Text(model.lesson?.title ?? "Stimmgerät").font(.heading).foregroundStyle(Color.fg)
+                    .help(tr("Lektionen öffnen (⌘L)", "Open lessons (⌘L)"))
+                Text(model.lesson?.title ?? tr("Stimmgerät", "Tuner")).font(.heading).foregroundStyle(Color.fg)
                     .lineLimit(1).truncationMode(.tail).frame(maxWidth: 240, alignment: .leading).accessibilityAddTraits(.isHeader)
                 Spacer()
                 MicrophoneMenu()
                 if model.page != .tuner {
-                    UiButton(title: "Stimmen", icon: "tuningfork", kind: .quiet) { model.open(.tuner) }
+                    UiButton(title: tr("Stimmen", "Tune"), icon: "tuningfork", kind: .quiet) { model.open(.tuner) }
                 }
             }
             if !model.isTuning {
-                UiSegment(label: "Modus", options: [(LessonMode.practice, "Üben"), (.play, "Spielen")], selection: $model.mode)
+                UiSegment(label: tr("Modus", "Mode"), options: [(LessonMode.practice, tr("Üben", "Practice")), (.play, tr("Spielen", "Play"))], selection: $model.mode)
             }
         }
         // Links sitzen die Fensterknöpfe.

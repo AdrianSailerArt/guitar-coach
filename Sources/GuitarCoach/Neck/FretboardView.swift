@@ -30,7 +30,7 @@ struct FretboardView: View {
         GeometryReader { proxy in
             let layout = NeckLayout(size: proxy.size, fretCount: fretCount, leftHanded: leftHanded)
             ZStack(alignment: .topLeading) {
-                NeckBoard(layout: layout, mutedStrings: mutedStrings)
+                NeckBoard(layout: layout, stringNames: Guitar.stringNames, mutedStrings: mutedStrings)
                 NeckStrings(layout: layout, ringing: ringing, loudness: reduceMotion ? 0 : loudness)
                 ForEach(marks.filter { $0.position.fret <= fretCount }) { mark in
                     MarkView(mark: mark, radius: min(layout.rowHeight * 0.44, 23)).position(layout.point(mark.position))
@@ -40,13 +40,15 @@ struct FretboardView: View {
         }
         .clipped()
         .accessibilityElement()
-        .accessibilityLabel("Griffbrett")
+        .accessibilityLabel(tr("Griffbrett", "Fretboard"))
         .accessibilityValue(summary)
     }
 }
 
 private struct NeckBoard: View {
     let layout: NeckLayout
+    /// Übergeben statt beim Zeichnen gelesen, sonst bemerkt SwiftUI den Sprachwechsel nicht.
+    let stringNames: [String]
     let mutedStrings: Set<Int>
 
     var body: some View {
@@ -76,7 +78,7 @@ private struct NeckBoard: View {
                 }
             }
             for string in 0..<6 {
-                context.draw(Text(Guitar.stringNames[string]).font(.meta).foregroundStyle(Color.fgMuted),
+                context.draw(Text(stringNames[string]).font(.meta).foregroundStyle(Color.fgMuted),
                              at: CGPoint(x: layout.mirror(36), y: layout.y(string)))
                 if mutedStrings.contains(string) {
                     context.draw(Text("×").font(.headline1).foregroundStyle(Color.danger), at: layout.point(FretPosition(string, 0)))

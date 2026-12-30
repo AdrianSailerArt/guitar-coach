@@ -5,10 +5,10 @@ public enum TabImportError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .oldGuitarPro: "Dieses ältere Guitar-Pro-Format kann ich nicht lesen. Öffne die Datei in Guitar Pro oder MuseScore und exportiere sie als MusicXML."
-        case .unknownFormat: "Dieses Format kenne ich nicht. Möglich sind Guitar Pro 7 und 8 (.gp) sowie MusicXML (.musicxml, .mxl, .xml)."
-        case .damaged: "Die Datei ist beschädigt oder enthält keine Noten."
-        case .noGuitar: "In der Datei ist keine Gitarrenspur mit Noten."
+        case .oldGuitarPro: tr("Dieses ältere Guitar-Pro-Format kann ich nicht lesen. Öffne die Datei in Guitar Pro oder MuseScore und exportiere sie als MusicXML.", "I can’t read this older Guitar Pro format. Open the file in Guitar Pro or MuseScore and export it as MusicXML.")
+        case .unknownFormat: tr("Dieses Format kenne ich nicht. Möglich sind Guitar Pro 7 und 8 (.gp) sowie MusicXML (.musicxml, .mxl, .xml).", "I don’t know this format. You can use Guitar Pro 7 and 8 (.gp) or MusicXML (.musicxml, .mxl, .xml).")
+        case .damaged: tr("Die Datei ist beschädigt oder enthält keine Noten.", "The file is damaged or contains no notes.")
+        case .noGuitar: tr("In der Datei ist keine Gitarrenspur mit Noten.", "The file has no guitar track with notes.")
         }
     }
 }
