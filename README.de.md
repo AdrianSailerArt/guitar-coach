@@ -35,23 +35,14 @@
 
 ## Installieren
 
-Eine fertige App zum Herunterladen gibt es noch nicht. Du baust sie selbst, das sind drei Befehle.
+**Du brauchst:** macOS 14 oder neuer, einen Mac mit Apple-Chip oder Intel und ein Mikrofon. Das eingebaute des Mac reicht.
 
-**Du brauchst:** macOS 14 oder neuer, [Xcode](https://apps.apple.com/de/app/xcode/id497799835) 16 oder neuer und ein Mikrofon. Das eingebaute des Mac reicht.
+1. Lade die Datei `Guitar-Coach-….zip` aus der [neuesten Version](https://github.com/AdrianSailerArt/guitar-coach/releases/latest) und öffne sie.
+2. Zieh `Guitar Coach.app` in deine Programme und öffne sie. macOS blockiert sie beim ersten Mal.
+3. Klick in der Meldung auf „Fertig“, **nicht** auf „In den Papierkorb legen“.
+4. Öffne Systemeinstellungen → Datenschutz & Sicherheit, scroll nach unten und klick neben Guitar Coach auf „Dennoch öffnen“. Bestätige mit Passwort oder Touch ID.
 
-```bash
-git clone https://github.com/AdrianSailerArt/guitar-coach.git
-```
-
-```bash
-cd guitar-coach && ./scripts/build-app.sh
-```
-
-```bash
-open "dist/Guitar Coach.app"
-```
-
-Willst du die App behalten, zieh `Guitar Coach.app` aus dem Ordner `dist` in deine Programme.
+Das machst du nur einmal je Version. Die Warnung erscheint, weil die App nicht bei Apple registriert ist. Apple hat sie also nicht geprüft. Willst du sie lieber nicht freigeben, kannst du den Code lesen und die [App selbst bauen](#selbst-bauen).
 
 ## Loslegen
 
@@ -83,8 +74,8 @@ Fortschritt und Einstellungen bleiben lokal, importierte Songs liegen in `~/Libr
 **Die App hört mich nicht.**
 Prüfe unter Systemeinstellungen → Datenschutz & Sicherheit → Mikrofon, ob der Zugriff erlaubt ist, und starte die App neu.
 
-**macOS fragt nach jedem Bauen wieder nach dem Mikrofon.**
-Das ist normal. Die App ist nur lokal signiert, deshalb hält macOS jeden Neubau für eine neue App.
+**macOS fragt nach einem Update wieder nach dem Mikrofon.**
+Das ist normal. Die App ist nicht mit einem Apple-Entwicklerzugang signiert, deshalb hält macOS jede neue Version für eine neue App.
 
 **Ein Ton zählt, obwohl ich ihn auf einer anderen Saite gespielt habe.**
 Das Mikrofon hört Tonhöhen, keine Saiten. Derselbe Ton an anderer Stelle gilt auch als richtig.
@@ -96,6 +87,24 @@ Nur zum Teil. Schlagrichtung und Fingerbewegung hört sie nicht. Neu angeschlage
 
 Swift und SwiftUI, ohne fremde Pakete.
 
+### Selbst bauen
+
+Du brauchst [Xcode](https://apps.apple.com/de/app/xcode/id497799835) 16 oder neuer.
+
+```bash
+git clone https://github.com/AdrianSailerArt/guitar-coach.git
+```
+
+```bash
+cd guitar-coach && ./scripts/build-app.sh
+```
+
+```bash
+open "dist/Guitar Coach.app"
+```
+
+### Aufbau
+
 - `Sources/GuitarCore`: Musiklogik, Erkennung, Import und Kursinhalte (`Course.swift`). Ohne Oberfläche und Mikrofon, dadurch testbar.
 - `Sources/GuitarCoach`: die App. Farben und Schriftgrößen stehen in `Theme.swift`.
 - `Sources/GuitarCore/Language.swift`: Sprachumschaltung. Texte stehen auf Deutsch und Englisch nebeneinander: `tr("…", "…")` in Ansichten, `Localized("…", "…")` in Lektionen und Songs.
@@ -105,6 +114,12 @@ Tests starten:
 
 ```bash
 ./scripts/test.sh
+```
+
+Download-Paket für Apple-Chips und Intel bauen:
+
+```bash
+./scripts/package.sh
 ```
 
 Icon und Logo neu zeichnen (Vorlage: `scripts/make-icon.swift`):
