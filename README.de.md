@@ -132,6 +132,10 @@ Die Schwellenwerte der Erkennung stehen in `ChordDetector.swift`, `OnsetDetector
 
 Fehler gefunden oder eine Idee? Schreib ein [Issue](https://github.com/AdrianSailerArt/guitar-coach/issues). Bei Problemen mit der Erkennung helfen Mac-Modell, Mikrofon und die Lektion.
 
+## Unterstützen
+
+Guitar Coach ist kostenlos. Wenn dir die App gefällt, kannst du mich [auf Ko-fi unterstützen](https://ko-fi.com/adriansailerart). Danke!
+
 ## Lizenz
 
 [MIT](LICENSE). Du darfst den Code verwenden, ändern und weitergeben, solange der Lizenztext dabei bleibt.

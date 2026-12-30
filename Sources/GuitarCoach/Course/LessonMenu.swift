@@ -7,7 +7,10 @@ enum LessonFilter: Hashable {
 
 /// Alle Lektionen und Songs, liegt über der ganzen App: links die Kapitel, rechts eine durchgehende Liste.
 struct LessonMenu: View {
+    private static let supportPage = URL(string: "https://ko-fi.com/adriansailerart")!
+
     @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
     @State private var search = ""
     @State private var filter = LessonFilter.all
     /// Kapitel am oberen Rand der Liste. Ein Klick in der Seitenleiste setzt es, Scrollen auch.
@@ -27,8 +30,15 @@ struct LessonMenu: View {
             // Oben, damit die Meldung auch im kleinen Fenster sofort zu sehen ist.
             if let message = model.importError { Notice(tone: .danger, text: message, font: .bodyText) }
             HStack(alignment: .top, spacing: 32) {
-                ChapterSidebar(groups: groups, available: Set(chapters.map(\.id)), selection: $chapter)
-                    .frame(width: 250)
+                VStack(alignment: .leading, spacing: 8) {
+                    ChapterSidebar(groups: groups, available: Set(chapters.map(\.id)), selection: $chapter)
+                    UiButton(title: tr("Auf Ko-fi unterstützen", "Support on Ko-fi"), icon: "heart", kind: .quiet) { openURL(Self.supportPage) }
+                        .accessibilityRemoveTraits(.isButton)
+                        .accessibilityAddTraits(.isLink)
+                        .help(tr("Öffnet ko-fi.com im Browser", "Opens ko-fi.com in your browser"))
+                        .padding(.bottom, 16)
+                }
+                .frame(width: 250)
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(spacing: 12) {
                         UiSearchField(label: tr("Lektion oder Song suchen", "Search lessons and songs"), text: $search)
