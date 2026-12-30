@@ -11,6 +11,10 @@
 </p>
 
 <p align="center">
+  <a href="https://ko-fi.com/adriansailerart"><img src="docs/ko-fi-en.svg" height="44" alt="Support on Ko-fi"></a>
+</p>
+
+<p align="center">
   <a href="#install">Install</a> ·
   <a href="#get-started">Get started</a> ·
   <a href="#import-your-own-songs">Import songs</a> ·

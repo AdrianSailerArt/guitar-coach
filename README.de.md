@@ -11,6 +11,10 @@
 </p>
 
 <p align="center">
+  <a href="https://ko-fi.com/adriansailerart"><img src="docs/ko-fi-de.svg" height="44" alt="Auf Ko-fi unterstützen"></a>
+</p>
+
+<p align="center">
   <a href="#installieren">Installieren</a> ·
   <a href="#loslegen">Loslegen</a> ·
   <a href="#eigene-songs-importieren">Songs importieren</a> ·
