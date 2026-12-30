@@ -32,6 +32,7 @@
 - **Rock und Metal:** eigene Riffs und Übungen, gemeinfreie Stücke wie „House of the Rising Sun“ und „Für Elise“ sowie vier eigens geschriebene Metal-Songs.
 - **Üben und Spielen:** „Üben“ wartet auf den richtigen Ton oder Akkord. „Spielen“ zeigt eine Notenbahn und bewertet auch deinen Rhythmus.
 - **Eigene Songs:** Tab-Dateien aus Guitar Pro 7 und 8 oder als MusicXML importieren.
+- **Alle Griffe eines Songs auf einen Blick:** nach Abschnitt sortiert, ein Klick spielt den Griff vor.
 - **Deutsch und Englisch:** jederzeit umschaltbar, auch Notennamen (H oder B) und alle Lektionen.
 - **Griffbrett immer im Blick:** auf Wunsch für Linkshänder gespiegelt.
 

@@ -21,6 +21,7 @@ struct GripPreview: View {
     let grip: Grip?
     var isCorrect = false
     var leftHanded = false
+    var showsHand = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -31,7 +32,7 @@ struct GripPreview: View {
             .lineLimit(1)
             HStack(spacing: 14) {
                 GripDiagram(grip: grip, isCorrect: isCorrect, leftHanded: leftHanded)
-                HandView(fingers: grip?.usedFingers ?? [], leftHanded: leftHanded).frame(width: 66, height: 104)
+                if showsHand { HandView(fingers: grip?.usedFingers ?? [], leftHanded: leftHanded).frame(width: 66, height: 104) }
             }
         }
         .accessibilityElement()

@@ -33,6 +33,12 @@ public struct SongSection: Codable, Hashable, Sendable {
     public var title: String { name.text }
     public var length: Double { bars.reduce(0, +) }
 
+    /// Jeder Akkord und Powerchord des Abschnitts einmal, in der Reihenfolge des ersten Auftretens.
+    public var chords: [ChordShape] {
+        var seen: Set<[Int?]> = []
+        return events.filter { $0.positions.count > 1 && seen.insert($0.frets).inserted }.map { ChordShape(frets: $0.frets) }
+    }
+
     var steps: [TimedStep] {
         let notes = Fingering.assignInPlace(events.filter { $0.positions.count == 1 }.compactMap(\.positions.first))
         var next = notes.makeIterator()

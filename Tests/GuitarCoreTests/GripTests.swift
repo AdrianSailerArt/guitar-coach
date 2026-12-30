@@ -50,4 +50,10 @@ final class GripTests: XCTestCase {
         XCTAssertEqual(fingers([5, 7, 8]), [1, 3, 4])
         XCTAssertEqual(fingers([4, 5, 7, 8]), [1, 1, 3, 4])
     }
+
+    func testSongSectionsListEachChordOnce() throws {
+        let song = try XCTUnwrap(MetalSongs.all.first { $0.id == "s-doom" })
+        XCTAssertEqual(song.sections.map { $0.chords.map(\.id) },
+                       [["E5", "A#5-1", "A5", "G5-3", "F5-1"], [], ["Em", "C", "Am", "Bm"], [], ["E5", "A#5-1"]])
+    }
 }

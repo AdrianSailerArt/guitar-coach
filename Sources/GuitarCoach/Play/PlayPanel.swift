@@ -62,17 +62,20 @@ struct PlayPanel: View {
             }
         } else {
             HStack(spacing: 10) {
-                if model.latency == nil {
-                    UiButton(title: tr("Einmessen", "Calibrate"), icon: "metronome", kind: .primary) { model.startCalibration() }
-                    UiButton(title: tr("Ohne Einmessen spielen", "Play without calibrating"), icon: "play.fill") { model.startPlaying() }
-                } else {
-                    UiButton(title: "Start", icon: "play.fill", kind: .primary) { model.startPlaying() }
-                    UiButton(title: tr("Neu einmessen", "Recalibrate"), icon: "metronome", kind: .quiet) { model.startCalibration() }
+                Group {
+                    if model.latency == nil {
+                        UiButton(title: tr("Einmessen", "Calibrate"), icon: "metronome", kind: .primary) { model.startCalibration() }
+                        UiButton(title: tr("Ohne Einmessen spielen", "Play without calibrating"), icon: "play.fill") { model.startPlaying() }
+                    } else {
+                        UiButton(title: "Start", icon: "play.fill", kind: .primary) { model.startPlaying() }
+                        UiButton(title: tr("Neu einmessen", "Recalibrate"), icon: "metronome", kind: .quiet) { model.startCalibration() }
+                    }
+                    TempoStepper()
                 }
-                TempoStepper()
+                .disabled(model.microphone != .listening)
+                // Abschnitt und Griffe gehen auch ohne Mikrofon.
                 SectionMenu().padding(.leading, 12)
             }
-            .disabled(model.microphone != .listening)
         }
     }
 }
