@@ -1,43 +1,117 @@
-# Gitarrenlehrer
+<p align="center">
+  <img src="docs/logo.png" width="160" alt="Logo: buntes Plektrum mit schwingender Saite auf einem Gitarrenhals">
+</p>
 
-Native macOS-App (SwiftUI, ab macOS 14) zum Gitarrelernen: Stimmgerät, Ton- und Akkorderkennung übers Mikrofon,
-Kurs in sechs Stufen, ein Kapitel zu Spieltechniken, dazu Rock und Metal mit eigenen Riffs, vier eigenen Metal-Songs und gemeinfreien Liedern.
-Eigene Tab-Dateien lassen sich importieren. Das Griffbrett ist immer sichtbar.
+<h1 align="center">Gitarrenlehrer</h1>
+
+<p align="center">
+  Gitarre lernen auf dem Mac. Die App hört dir übers Mikrofon zu und sagt dir, ob der Ton stimmt.
+</p>
+
+<p align="center">
+  <a href="#installieren">Installieren</a> ·
+  <a href="#loslegen">Loslegen</a> ·
+  <a href="#eigene-songs-importieren">Songs importieren</a> ·
+  <a href="#häufige-fragen">Häufige Fragen</a> ·
+  <a href="#entwickeln">Entwickeln</a>
+</p>
+
+> **English:** A native macOS app for learning guitar. It listens through your microphone and checks notes, chords and timing.
+> It includes a tuner, a step-by-step course, technique lessons, rock and metal riffs, and import for Guitar Pro 7/8 and MusicXML.
+> The app and its lessons are in German only. To build it, install Xcode 16 or later and run `./scripts/build-app.sh`.
+
+## Was die App kann
+
+- **Stimmgerät:** zeigt je Saite, ob du spannen oder lockern musst.
+- **Kurs in sechs Stufen:** von den leeren Saiten über offene Akkorde, Barré und Blues bis zu Jazzverbindungen und Tonleitern über den ganzen Hals.
+- **Techniken:** zwölf Lektionen zu Schlagmustern, Hammer-on, Pull-off, Slide, Bending und Palm Mute.
+- **Rock und Metal:** eigene Riffs und Übungen, gemeinfreie Stücke wie „House of the Rising Sun“ und „Für Elise“ sowie vier eigens geschriebene Metal-Songs.
+- **Üben und Spielen:** „Üben“ wartet auf den richtigen Ton oder Akkord. „Spielen“ zeigt eine Notenbahn und bewertet auch deinen Rhythmus.
+- **Eigene Songs:** Tab-Dateien aus Guitar Pro 7 und 8 oder als MusicXML importieren.
+- **Griffbrett immer im Blick:** auf Wunsch für Linkshänder gespiegelt.
+
+## Installieren
+
+Eine fertige App zum Herunterladen gibt es noch nicht. Du baust sie selbst, das sind drei Befehle.
+
+**Du brauchst:** macOS 14 oder neuer, [Xcode](https://apps.apple.com/de/app/xcode/id497799835) 16 oder neuer und ein Mikrofon. Das eingebaute des Mac reicht.
 
 ```bash
-./scripts/build-app.sh
+git clone https://github.com/AdrianSailerArt/guitar-coach.git
+```
+
+```bash
+cd guitar-coach && ./scripts/build-app.sh
 ```
 
 ```bash
 open dist/Gitarrenlehrer.app
 ```
 
+Willst du die App behalten, zieh `Gitarrenlehrer.app` aus dem Ordner `dist` in deine Programme.
+
+## Loslegen
+
+1. Erlaube den Zugriff auf das Mikrofon, wenn macOS danach fragt.
+2. Stimme deine Gitarre. Beim ersten Start öffnet sich das Stimmgerät.
+3. Öffne mit `⌘L` die Lektionen und beginne mit Stufe 1. Kannst du schon spielen, steigst du direkt bei einer höheren Stufe ein.
+4. Miss vor dem ersten „Spielen“ dein Mikrofon ein. Erst dann stimmen „zu früh“ und „zu spät“.
+
+## Eigene Songs importieren
+
+Zieh die Datei ins Fenster oder klick in den Lektionen auf „Importieren“.
+
+| Format | Endung | Lesbar |
+| --- | --- | --- |
+| Guitar Pro 7 und 8 | `.gp` | ja |
+| MusicXML | `.musicxml`, `.xml`, `.mxl` | ja |
+| Ältere Guitar-Pro-Dateien | `.gp3`, `.gp4`, `.gp5`, `.gpx` | nein, vorher in Guitar Pro oder MuseScore als MusicXML exportieren |
+
+Die App bringt alles auf normale Stimmung und 15 Bünde. Bendings, Vorschlagsnoten und Sprünge wie „D.C. al Coda“ fallen weg.
+
+## Datenschutz
+
+Die App nimmt nichts auf und schickt nichts ins Internet. Der Ton wird nur auf deinem Mac ausgewertet.
+Fortschritt und Einstellungen bleiben lokal, importierte Songs liegen in `~/Library/Application Support/Gitarrenlehrer/Songs`.
+
+## Häufige Fragen
+
+**Die App hört mich nicht.**
+Prüfe unter Systemeinstellungen → Datenschutz & Sicherheit → Mikrofon, ob der Zugriff erlaubt ist, und starte die App neu.
+
+**macOS fragt nach jedem Bauen wieder nach dem Mikrofon.**
+Das ist normal. Die App ist nur lokal signiert, deshalb hält macOS jeden Neubau für eine neue App.
+
+**Ein Ton zählt, obwohl ich ihn auf einer anderen Saite gespielt habe.**
+Das Mikrofon hört Tonhöhen, keine Saiten. Derselbe Ton an anderer Stelle gilt auch als richtig.
+
+**Erkennt die App, ob ich eine Technik sauber spiele?**
+Nur zum Teil. Schlagrichtung und Fingerbewegung hört sie nicht. Neu angeschlagene oder ungedämpfte Töne geben einen Hinweis, halten dich aber nicht auf.
+
+## Entwickeln
+
+Swift und SwiftUI, ohne fremde Pakete.
+
+- `Sources/GuitarCore`: Musiklogik, Erkennung, Import und Kursinhalte (`Course.swift`). Ohne Oberfläche und Mikrofon, dadurch testbar.
+- `Sources/GuitarCoach`: die App. Farben und Schriftgrößen stehen in `Theme.swift`.
+- `Tests/GuitarCoreTests`: Tests mit synthetischen Klängen. Echte Gitarren und Mikrofone können sich anders verhalten.
+
+Tests starten:
+
 ```bash
 ./scripts/test.sh
 ```
 
-Das Icon entsteht aus `scripts/make-icon.swift`:
+Icon und Logo neu zeichnen (Vorlage: `scripts/make-icon.swift`):
 
 ```bash
 ./scripts/make-icon.sh
 ```
 
-## Aufbau
+Die Schwellenwerte der Erkennung stehen in `ChordDetector.swift`, `OnsetDetector.swift`, `Practice.swift`, `PlaySession.swift` und `Technique.swift`.
 
-- `Sources/GuitarCore`: Musiklogik, Erkennung, Kursinhalte (`Course.swift`). Ohne Oberfläche und Mikrofon, getestet.
-- `Sources/GuitarCoach`: App. `Theme.swift` enthält Farben und Schriftgrößen.
+Fehler gefunden oder eine Idee? Schreib ein [Issue](https://github.com/AdrianSailerArt/guitar-coach/issues). Bei Problemen mit der Erkennung helfen Mac-Modell, Mikrofon und die Lektion.
 
-## Songs importieren
+## Lizenz
 
-- Lesbar: Guitar Pro 7 und 8 (`.gp`) und MusicXML (`.musicxml`, `.xml`, `.mxl`). Ältere Guitar-Pro-Dateien (`.gp3` bis `.gpx`) vorher als MusicXML exportieren.
-- Songs liegen nur lokal in `~/Library/Application Support/Gitarrenlehrer/Songs`, nicht im Repository.
-- Alles wird auf normale Stimmung und 15 Bünde gebracht. Bendings, Vorschlagsnoten und Sprünge wie „D.C. al Coda“ fehlen.
-
-## Gut zu wissen
-
-- Die App ist nur lokal signiert. Nach jedem Neubau fragt macOS erneut nach dem Mikrofon.
-- Das Mikrofon hört Tonhöhen, nicht Saiten: Derselbe Ton auf einer anderen Saite zählt auch als richtig.
-- „Spielen“ bewertet den Rhythmus, „Üben“ nicht. Die Noten warten an der Linie, bis der Ton kommt.
-- Techniken: Das Mikrofon hört Schlagrichtung und Fingerbewegung nicht. Neu angeschlagene oder ungedämpfte Töne geben nur einen Hinweis, sie halten nicht an.
-- „Einmessen“ speichert die Verzögerung je Mikrofon.
-- Die Tests nutzen synthetische Klänge. Schwellenwerte stehen in `ChordDetector.swift`, `OnsetDetector.swift`, `Practice.swift`, `PlaySession.swift` und `Technique.swift`.
+[MIT](LICENSE). Du darfst den Code verwenden, ändern und weitergeben, solange der Lizenztext dabei bleibt.
