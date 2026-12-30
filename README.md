@@ -35,23 +35,14 @@
 
 ## Install
 
-There is no ready-made download yet. You build the app yourself with three commands.
+**You need:** macOS 14 or later, a Mac with an Apple chip or Intel, and a microphone. Your Mac’s built-in one is fine.
 
-**You need:** macOS 14 or later, [Xcode](https://apps.apple.com/us/app/xcode/id497799835) 16 or later and a microphone. Your Mac’s built-in one is fine.
+1. Download the `Guitar-Coach-….zip` file from the [latest release](https://github.com/AdrianSailerArt/guitar-coach/releases/latest) and open it.
+2. Drag `Guitar Coach.app` into your Applications folder and open it. macOS will block it the first time.
+3. Click “Done” in the message, **not** “Move to Trash”.
+4. Open System Settings → Privacy & Security, scroll down and click “Open Anyway” next to Guitar Coach. Confirm with your password or Touch ID.
 
-```bash
-git clone https://github.com/AdrianSailerArt/guitar-coach.git
-```
-
-```bash
-cd guitar-coach && ./scripts/build-app.sh
-```
-
-```bash
-open "dist/Guitar Coach.app"
-```
-
-To keep the app, drag `Guitar Coach.app` from the `dist` folder into your Applications folder.
+You only do this once per version. macOS shows the warning because the app isn’t registered with Apple, so Apple hasn’t checked it. If you’d rather not allow it, you can read the code and [build the app yourself](#build-it-yourself).
 
 ## Get started
 
@@ -83,8 +74,8 @@ Progress and settings stay local, imported songs are stored in `~/Library/Applic
 **The app can’t hear me.**
 Check System Settings → Privacy & Security → Microphone to see whether access is allowed, then restart the app.
 
-**macOS asks for the microphone again after every build.**
-That is normal. The app is only signed locally, so macOS treats every new build as a new app.
+**macOS asks for the microphone again after an update.**
+That is normal. The app is not signed with an Apple developer account, so macOS treats every new version as a new app.
 
 **A note counts even though I played it on a different string.**
 The microphone hears pitches, not strings. The same note in another place counts as right too.
@@ -96,6 +87,24 @@ Only in part. It can’t hear strumming direction or finger movement. Notes you 
 
 Swift and SwiftUI, no third-party packages. Code comments are in German.
 
+### Build it yourself
+
+You need [Xcode](https://apps.apple.com/us/app/xcode/id497799835) 16 or later.
+
+```bash
+git clone https://github.com/AdrianSailerArt/guitar-coach.git
+```
+
+```bash
+cd guitar-coach && ./scripts/build-app.sh
+```
+
+```bash
+open "dist/Guitar Coach.app"
+```
+
+### Project structure
+
 - `Sources/GuitarCore`: music logic, detection, import and course content (`Course.swift`). No interface or microphone, so it can be tested.
 - `Sources/GuitarCoach`: the app. Colours and font sizes are in `Theme.swift`.
 - `Sources/GuitarCore/Language.swift`: language switching. German and English texts sit side by side: `tr("…", "…")` in views, `Localized("…", "…")` in lessons and songs.
@@ -105,6 +114,12 @@ Run the tests:
 
 ```bash
 ./scripts/test.sh
+```
+
+Build the download package for Apple chips and Intel:
+
+```bash
+./scripts/package.sh
 ```
 
 Redraw the icon and logo (source: `scripts/make-icon.swift`):
