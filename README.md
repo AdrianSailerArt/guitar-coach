@@ -132,6 +132,10 @@ The detection thresholds are in `ChordDetector.swift`, `OnsetDetector.swift`, `P
 
 Found a bug or have an idea? Open an [issue](https://github.com/AdrianSailerArt/guitar-coach/issues). For detection problems, please include your Mac model, microphone and the lesson.
 
+## Support
+
+Guitar Coach is free. If you enjoy it, you can [support me on Ko-fi](https://ko-fi.com/adriansailerart). Thank you!
+
 ## License
 
 [MIT](LICENSE). You may use, change and share the code as long as the license text stays with it.
