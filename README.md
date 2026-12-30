@@ -32,6 +32,7 @@
 - **Rock and metal:** original riffs and exercises, public-domain pieces such as “House of the Rising Sun” and “Für Elise”, and four metal songs written for this app.
 - **Practice and Play:** “Practice” waits for the right note or chord. “Play” shows a note lane and also rates your timing.
 - **Your own songs:** import tab files from Guitar Pro 7 and 8 or as MusicXML.
+- **All chords of a song at a glance:** grouped by section, click a chord to hear it.
 - **English and German:** switch at any time, including note names (B or H) and every lesson.
 - **Fretboard always in view:** mirrored for left-handed players if you like.
 

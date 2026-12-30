@@ -5,6 +5,12 @@ public struct TimedStep: Sendable {
     public let step: PracticeStep
     public let start: Double
     public let beats: Double
+
+    public init(step: PracticeStep, start: Double, beats: Double) {
+        self.step = step
+        self.start = start
+        self.beats = beats
+    }
 }
 
 public struct Score: Sendable {

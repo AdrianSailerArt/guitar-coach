@@ -24,6 +24,10 @@ final class AppModel {
     }
     var tuner = TunerState()
     var isMenuOpen = false
+    /// Übersicht aller Griffe des offenen Songs. Solange sie offen ist, ruht die Übung.
+    private(set) var isShowingGrips = false
+    /// Griff, der gerade aus der Übersicht vorgespielt wird.
+    private(set) var playingGrip: ChordShape?
     /// Songs: gewählter Abschnitt, nil = ganzer Song.
     private(set) var section: Int?
     /// Noten der offenen Lektion oder des Abschnitts. Gespeichert, weil lange Songs teuer zu berechnen sind.
@@ -46,7 +50,7 @@ final class AppModel {
     private(set) var inputDevice: String?
     private(set) var level = 0.0
     private(set) var heard: Int?
-    private(set) var isPlaying = false
+    private(set) var isPlaying = false { didSet { if !isPlaying { playingGrip = nil } } }
     private(set) var playbackFailed = false
     private(set) var completed: Set<String>
     private(set) var entryLevel: Int
@@ -188,7 +192,27 @@ final class AppModel {
         var start = session.index
         while start > 0, start < score.steps.count, score.steps[start].step.technique?.isBound == true { start -= 1 }
         let steps = all ? score.steps : Array(score.steps[start..<min(session.index + 1, score.steps.count)])
-        let tempo = tempo
+        listen(to: steps, tempo: tempo)
+    }
+
+    func openGrips() {
+        stopExample()
+        playbackFailed = false
+        isShowingGrips = true
+    }
+
+    func closeGrips() {
+        guard isShowingGrips else { return }
+        stopExample()
+        isShowingGrips = false
+    }
+
+    func playGrip(_ shape: ChordShape) {
+        listen(to: [TimedStep(step: .chord(shape), start: 0, beats: 2)], tempo: 60)
+        playingGrip = shape
+    }
+
+    private func listen(to steps: [TimedStep], tempo: Double) {
         stopExample()
         playbackFailed = false
         isPlaying = true
@@ -223,6 +247,7 @@ final class AppModel {
 
     func importFile(_ url: URL) {
         importError = nil
+        closeGrips()
         isMenuOpen = true
         do {
             let file = try TabFile(data: Data(contentsOf: url), fileName: url.lastPathComponent)
@@ -282,7 +307,7 @@ final class AppModel {
 
     private func receive(_ frame: AnalysisFrame) {
         level = frame.level
-        guard !isPlaying else {
+        guard !isPlaying, !isShowingGrips else {
             heard = nil
             return
         }

@@ -37,11 +37,13 @@ private struct ContentView: View {
                     NeckStage().frame(height: max(236, proxy.size.height * 0.36))
                 }
             }
-            .disabled(model.isMenuOpen)
-            .accessibilityHidden(model.isMenuOpen)
+            .disabled(isCovered)
+            .accessibilityHidden(isCovered)
+            if model.isShowingGrips, let song = model.lesson?.song { GripOverview(song: song).transition(.opacity) }
             if model.isMenuOpen { LessonMenu().transition(.opacity) }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: model.isMenuOpen)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: model.isShowingGrips)
         .background(Color.bg)
         .ignoresSafeArea()
         // Alle Dateien wählbar, damit ein falsches Format eine Erklärung bekommt.
@@ -60,6 +62,8 @@ private struct ContentView: View {
             if let file = model.pendingImport { TrackPicker(file: file) }
         }
     }
+
+    private var isCovered: Bool { model.isMenuOpen || model.isShowingGrips }
 
     @ViewBuilder private var stage: some View {
         if let lesson = model.lesson, !model.isTuning, model.mode == .play {
