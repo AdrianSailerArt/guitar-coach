@@ -21,7 +21,7 @@ final class AppModel {
     /// Noten der offenen Lektion oder des Abschnitts. Gespeichert, weil lange Songs teuer zu berechnen sind.
     private(set) var score: Score?
     private(set) var highestFret = 0
-    private(set) var imported: [Song] = []
+    private(set) var importedLevel = Course.imported([])
     var isChoosingFile = false
     /// Gelesene Datei mit mehreren Spuren, wartet auf die Auswahl.
     var pendingImport: TabFile?
@@ -53,12 +53,13 @@ final class AppModel {
     init() {
         let done = Set(UserDefaults.standard.stringArray(forKey: "completed") ?? [])
         completed = done
-        entryLevel = max(1, UserDefaults.standard.integer(forKey: "entryLevel"))
+        let entry = max(1, UserDefaults.standard.integer(forKey: "entryLevel"))
+        entryLevel = entry
         let savedTempo = UserDefaults.standard.double(forKey: "tempo")
         tempo = savedTempo > 0 ? savedTempo : 60
         latencies = UserDefaults.standard.dictionary(forKey: "latencies") as? [String: Double] ?? [:]
         leftHanded = UserDefaults.standard.bool(forKey: "leftHanded")
-        page = done.isEmpty ? .tuner : .lesson((Course.lessons.first { !done.contains($0.id) } ?? Course.lessons[0]).id)
+        page = done.isEmpty ? .tuner : .lesson((Course.next(completed: done, entryLevel: entry) ?? Course.lessons[0]).id)
         showImported(library.load())
         openPage()
         input.onStatus = { [weak self] status in MainActor.assumeIsolated { self?.microphone = status } }
@@ -154,6 +155,11 @@ final class AppModel {
         importedLessons[lesson.id] != nil || Course.isUnlocked(lesson, completed: completed, entryLevel: entryLevel)
     }
 
+    /// Hier geht es im Kurs weiter, nil = alles erledigt.
+    var nextLesson: Lesson? { Course.next(completed: completed, entryLevel: entryLevel) }
+
+    func completedCount(in level: Level) -> Int { level.lessons.count { completed.contains($0.id) } }
+
     func enter(level: Level) {
         entryLevel = max(entryLevel, level.id)
         defaults.set(entryLevel, forKey: "entryLevel")
@@ -169,7 +175,10 @@ final class AppModel {
 
     func playExample(all: Bool) {
         guard let session, let score else { return }
-        let steps = all ? score.steps : Array(score.steps.dropFirst(session.index).prefix(1))
+        // Gebundene Töne ergeben nur zusammen mit ihrem Anschlag Sinn.
+        var start = session.index
+        while start > 0, start < score.steps.count, score.steps[start].step.technique?.isBound == true { start -= 1 }
+        let steps = all ? score.steps : Array(score.steps[start..<min(session.index + 1, score.steps.count)])
         let tempo = tempo
         stopExample()
         playbackFailed = false
@@ -244,8 +253,8 @@ final class AppModel {
     }
 
     private func showImported(_ songs: [Song]) {
-        imported = songs
-        importedLessons = Dictionary(songs.map { ($0.id, $0.lesson) }, uniquingKeysWith: { first, _ in first })
+        importedLevel = Course.imported(songs)
+        importedLessons = Dictionary(importedLevel.lessons.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     private func openPage() {

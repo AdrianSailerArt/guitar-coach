@@ -51,6 +51,7 @@ extension Lesson {
     public var score: Score? {
         if let song { return song.score() }
         guard case .practice(let steps) = exercise else { return nil }
+        if let beats { return Score(steps, beats: beats) }
         switch id {
         case "1-ode":
             let phrase = [Double](repeating: 1, count: 12) + [1.5, 0.5, 2]

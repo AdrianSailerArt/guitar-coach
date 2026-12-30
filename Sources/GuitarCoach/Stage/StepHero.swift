@@ -5,6 +5,8 @@ struct StepHero<Feedback: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let label: String
     let upcoming: [String]
+    /// Was die Hände tun, bei Techniken.
+    var instruction: String?
     @ViewBuilder let feedback: Feedback
 
     var body: some View {
@@ -27,6 +29,7 @@ struct StepHero<Feedback: View>: View {
                 } else {
                     Text("Letzter Schritt").font(.next).foregroundStyle(Color.fgMuted)
                 }
+                if let instruction { Text(instruction).font(.lead).foregroundStyle(Color.fg) }
                 feedback
             }
         }

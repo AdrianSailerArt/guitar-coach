@@ -17,16 +17,25 @@ struct StrikeListener {
     private var candidate: Int?
     private var stable = 0
     private var lastNote: Int?
+    /// Nach einem Bending zählt erst der nächste Anschlag, sonst zählte das Loslassen als Ton.
+    private var needsOnset = false
+
+    mutating func bent(to midi: Int) {
+        self = StrikeListener()
+        lastNote = midi
+        needsOnset = true
+    }
 
     mutating func feed(_ frame: AnalysisFrame, target: PracticeStep) -> Strike? {
         for time in frame.onsets where onset == nil || time - (onset ?? 0) > 0.15 {
             onset = time
+            needsOnset = false
             candidate = nil
             stable = 0
         }
         switch target {
         case .note: return note(frame)
-        case .chord(let shape): return chord(frame, shape)
+        case .chord(let shape), .strum(let shape, _): return chord(frame, shape)
         }
     }
 
@@ -47,7 +56,7 @@ struct StrikeListener {
             return .note(midi, time: time)
         }
         // Gebundene Töne haben keinen Anschlag, dann zählt der Beginn der neuen Tonhöhe.
-        guard stable >= 4, midi != lastNote else { return nil }
+        guard !needsOnset, stable >= 4, midi != lastNote else { return nil }
         lastNote = midi
         return .note(midi, time: frame.time - 0.2)
     }
@@ -96,6 +105,12 @@ public struct PlaySession: Sendable {
     private var anchorTime: Double
     private var anchorBeat = -PlaySession.countIn
     private var listener = StrikeListener()
+    private var watch = TechniqueWatch()
+
+    public var hint: TechniqueHint? { watch.hint }
+    /// So oft gab es einen Hinweis zur Technik.
+    public var hintCount: Int { watch.hintCount }
+    public var bendCents: Double? { watch.bendCents }
 
     public init(score: Score, tempo: Double, latency: Double, startTime: Double) {
         self.score = score
@@ -113,7 +128,11 @@ public struct PlaySession: Sendable {
     /// So lange läuft die Zeit nach der Linie weiter: Die Erkennung braucht einen Moment,
     /// ohne diesen Spielraum würde jeder pünktliche Ton kurz stocken.
     private var grace: Double {
-        if case .chord? = current?.step { 0.45 } else { 0.3 }
+        switch current?.step {
+        case .chord: 0.45
+        case .note(let note) where note.isBend: 0.5
+        default: 0.3
+        }
     }
 
     public func isWaiting(at time: Double) -> Bool { dueTime.map { time > $0 + grace } ?? false }
@@ -126,14 +145,30 @@ public struct PlaySession: Sendable {
     }
 
     public mutating func feed(_ frame: AnalysisFrame) {
-        guard let current, let strike = listener.feed(frame, target: current.step) else { return }
+        watch.observe(frame)
+        guard let current else { return }
+        switch current.step {
+        case .strum:
+            // Die Schlagfolge ist zu schnell für die Akkorderkennung, im Takt zählt allein der Anschlag.
+            if let onset = frame.onsets.first(where: { isAudible($0) && !isExtra($0) }) { accept(at: onset - latency, now: frame.time) }
+            return
+        case .note(let note) where note.isBend:
+            // Bis drei Messungen stimmen, ist der Ton schon etwa so lange erreicht.
+            if watch.reachesBend(frame, note: note) {
+                listener.bent(to: note.midi)
+                accept(at: frame.time - 0.13 - latency, now: frame.time)
+            }
+            return
+        case .note, .chord: break
+        }
+        guard let strike = listener.feed(frame, target: current.step) else { return }
         switch strike {
         case .note(let played, let time):
             guard case .note(let note) = current.step, isAudible(time) else { return }
-            if played == note.position.midi {
+            if played == note.midi {
                 accept(at: time - latency, now: frame.time)
-            } else {
-                feedback = .wrongNote(played: played, target: note.position.midi)
+            } else if !note.passes(played, from: previousMidi) {
+                feedback = .wrongNote(played: played, target: note.midi)
             }
         case .chord(let time):
             if isAudible(time) { accept(at: time - latency, now: frame.time) }
@@ -157,6 +192,16 @@ public struct PlaySession: Sendable {
         index += 1
     }
 
+    private var previousMidi: Int? {
+        if index > 0, case .note(let note) = score.steps[index - 1].step { note.midi } else { nil }
+    }
+
+    /// Ein zusätzlicher Schlag darf nicht schon für den nächsten zählen, sonst wäre das Muster verschoben.
+    private func isExtra(_ time: Double) -> Bool {
+        guard index > 0, let current, let dueTime else { return false }
+        return time - latency < dueTime - (current.start - score.steps[index - 1].start) * secondsPerBeat / 2
+    }
+
     /// Beim Einzählen zählt erst der letzte Schlag vor dem Start.
     private func isAudible(_ time: Double) -> Bool {
         index > 0 || time - latency > (dueTime ?? 0) - secondsPerBeat
@@ -165,13 +210,18 @@ public struct PlaySession: Sendable {
     private mutating func accept(at time: Double, now: Double) {
         guard let current, let dueTime else { return }
         let offset = time - dueTime
-        let tolerance = if case .chord = current.step { 0.12 } else { 0.08 }
+        let tolerance: Double = switch current.step {
+        case .chord: 0.12
+        case .strum: 0.08
+        case .note(let note): note.isBend ? 0.25 : note.technique?.isBound == true ? 0.12 : 0.08
+        }
         let timing: Timing = abs(offset) <= tolerance ? .exact : (offset < 0 ? .early : .late)
         if isWaiting(at: now), offset > tolerance {
             anchorTime = time
             anchorBeat = current.start
         }
         results.append(Result(timing: timing, offset: offset))
+        watch.accepted(current.step, at: now, checksChords: true)
         feedback = .hit(timing, offset: offset)
         lastHit = Hit(index: index, timing: timing, time: now)
         index += 1

@@ -14,7 +14,10 @@ struct PracticeView: View {
                 LessonFinished(lesson: lesson, skipped: session.skipped)
                 SectionMenu()
             } else {
-                StepHero(label: session.current?.label ?? "", upcoming: model.upcomingLabels) { feedback }
+                StepHero(label: session.current?.label ?? "", upcoming: model.upcomingLabels, instruction: session.current?.instruction) {
+                    if session.current?.isBend == true { BendMeter(cents: session.bendCents) } else { feedback }
+                    TechniqueNotice(hint: session.hint)
+                }
                 // Die Erklärung steht nur am Anfang da, danach gehört der Platz dem Spielen.
                 if session.index == 0 || showsText {
                     VStack(alignment: .leading, spacing: 8) {
@@ -55,6 +58,8 @@ struct PracticeView: View {
             Notice(tone: .neutral, text: model.microphone == .listening ? "Spiel los, ich höre zu" : "Warte auf das Mikrofon", font: .feedback)
         case .correct(let name):
             Notice(tone: .success, text: "\(name) stimmt", font: .feedback)
+        case .strummed:
+            Notice(tone: .success, text: "Schlag gehört", font: .feedback)
         case .wrongNote(let played, let target):
             Notice(tone: .warning, text: played % 12 == target % 12
                 ? "Richtiger Ton, aber falsche Oktave"

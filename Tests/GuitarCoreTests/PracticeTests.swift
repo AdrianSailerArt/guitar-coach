@@ -12,7 +12,7 @@ final class PracticeTests: XCTestCase {
     func testAllNoteLessonsCanBePlayedThrough() {
         for lesson in Course.lessons {
             guard case .practice(let steps) = lesson.exercise else { continue }
-            let midis = steps.compactMap { step -> Int? in if case .note(let note) = step { note.position.midi } else { nil } }
+            let midis = steps.compactMap { step -> Int? in if case .note(let note) = step { note.midi } else { nil } }
             guard midis.count == steps.count else { continue }
             var session = PracticeSession(steps: steps)
             play(midis, seconds: 0.6, into: &session)
@@ -43,7 +43,7 @@ final class PracticeTests: XCTestCase {
             var session = PracticeSession(steps: steps)
             for step in steps {
                 if case .note(let note) = step {
-                    play([note.position.midi], seconds: 0.6, into: &session)
+                    play([note.midi], seconds: 0.6, into: &session)
                 } else {
                     AudioAnalyzer(sampleRate: 48_000).process(Synth.strum(step.positions.map(\.midi), sampleRate: 48_000, duration: 1.5))
                         .forEach { session.feed($0) }
@@ -110,5 +110,23 @@ final class PracticeTests: XCTestCase {
         XCTAssertEqual(open([], 1), ["1-tune"])
         XCTAssertEqual(open(["1-tune"], 1), ["1-tune", "1-open"])
         XCTAssertEqual(open([], 2), ["1-tune", "1-open", "1-fingers", "1-ode", "2-em-am"])
+    }
+
+    func testNextLesson() {
+        let next = { (done: Set<String>, entry: Int) in Course.next(completed: done, entryLevel: entry) }
+        XCTAssertEqual(next([], 1)?.id, "1-tune")
+        XCTAssertEqual(next(["1-tune"], 1)?.id, "1-open")
+        // Wer bei Stufe 2 einsteigt, macht dort weiter und holt Stufe 1 erst am Ende nach.
+        XCTAssertEqual(next([], 2)?.id, "2-em-am")
+        XCTAssertEqual(next(Set(Course.levels.dropFirst().flatMap(\.lessons).map(\.id)), 2)?.id, "1-tune")
+        XCTAssertNil(next(Set(Course.lessons.map(\.id)), 1))
+        // Der Vorschlag ist nie gesperrt.
+        for entry in 1...6 {
+            var done: Set<String> = []
+            while let lesson = next(done, entry) {
+                XCTAssertTrue(Course.isUnlocked(lesson, completed: done, entryLevel: entry), lesson.id)
+                done.insert(lesson.id)
+            }
+        }
     }
 }
