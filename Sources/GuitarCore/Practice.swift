@@ -66,7 +66,7 @@ public enum PracticeStep: Hashable, Sendable {
 
     /// Was die Hände tun, nur bei Techniken.
     public var instruction: String? {
-        if case .strum(_, let strum) = self { return strum.direction == .down ? "Abschlag" : "Aufschlag" }
+        if case .strum(_, let strum) = self { return strum.direction == .down ? tr("Abschlag", "Downstroke") : tr("Aufschlag", "Upstroke") }
         return technique?.instruction
     }
 }

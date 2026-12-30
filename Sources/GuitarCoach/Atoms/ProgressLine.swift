@@ -1,3 +1,4 @@
+import GuitarCore
 import SwiftUI
 
 /// Dünner Fortschrittsbalken, `value` von 0 bis 1.
@@ -16,7 +17,7 @@ struct ProgressLine: View {
         }
         .frame(height: 4)
         .accessibilityElement()
-        .accessibilityLabel("Fortschritt")
-        .accessibilityValue("\(Int((value * 100).rounded())) Prozent")
+        .accessibilityLabel(tr("Fortschritt", "Progress"))
+        .accessibilityValue(tr("\(Int((value * 100).rounded())) Prozent", "\(Int((value * 100).rounded())) percent"))
     }
 }

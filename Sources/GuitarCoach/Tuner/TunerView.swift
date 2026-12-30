@@ -17,19 +17,19 @@ struct TunerView: View {
 
     @ViewBuilder private var advice: some View {
         switch model.tuner.verdict {
-        case .tooLow: Notice(tone: .warning, text: "Zu tief, Saite spannen", font: .feedback)
-        case .tooHigh: Notice(tone: .warning, text: "Zu hoch, Saite lockern", font: .feedback)
-        case .inTune: Notice(tone: .success, text: "Stimmt", font: .feedback)
-        case nil: Notice(tone: .neutral, text: "Schlage eine einzelne Saite an", font: .feedback)
+        case .tooLow: Notice(tone: .warning, text: tr("Zu tief, Saite spannen", "Too low, tighten the string"), font: .feedback)
+        case .tooHigh: Notice(tone: .warning, text: tr("Zu hoch, Saite lockern", "Too high, loosen the string"), font: .feedback)
+        case .inTune: Notice(tone: .success, text: tr("Stimmt", "In tune"), font: .feedback)
+        case nil: Notice(tone: .neutral, text: tr("Schlage eine einzelne Saite an", "Pluck a single string"), font: .feedback)
         }
     }
 
     private var strings: some View {
         HStack(spacing: 8) {
-            choice("Automatisch", string: nil)
+            choice(tr("Automatisch", "Automatic"), string: nil)
             ForEach(Guitar.openStrings.indices, id: \.self) { choice(Guitar.stringNames[$0], string: $0) }
         }
-        .help("Stark verstimmt? Wähle die Saite fest aus.")
+        .help(tr("Stark verstimmt? Wähle die Saite fest aus.", "Far out of tune? Pick the string yourself."))
     }
 
     private func choice(_ title: String, string: Int?) -> some View {
@@ -48,7 +48,7 @@ struct TunerView: View {
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isTuned ? "\(title), gestimmt" : title)
+        .accessibilityLabel(isTuned ? tr("\(title), gestimmt", "\(title), tuned") : title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -93,14 +93,14 @@ private struct TunerDial: View {
                 }
                 VStack(spacing: 0) {
                     Text(note ?? "–").font(.hero).minimumScaleFactor(0.4).foregroundStyle(inTune ? Color.success : .fg)
-                    Text(cents.map { "\($0 > 0 ? "+" : "")\(Int($0.rounded())) Cent" } ?? " ").font(.next).monospacedDigit().foregroundStyle(Color.fgMuted)
+                    Text(cents.map { "\($0 > 0 ? "+" : "")\(Int($0.rounded())) \(tr("Cent", "cents"))" } ?? " ").font(.next).monospacedDigit().foregroundStyle(Color.fgMuted)
                 }
                 .frame(height: radius * 0.72)
                 .position(x: center.x, y: center.y - radius * 0.36)
             }
         }
         .accessibilityElement()
-        .accessibilityLabel(note.map { "Saite \($0)" } ?? "Keine Saite erkannt")
-        .accessibilityValue(cents.map { "\(Int($0.rounded())) Cent" } ?? "kein Ton")
+        .accessibilityLabel(note.map { tr("Saite \($0)", "String \($0)") } ?? tr("Keine Saite erkannt", "No string detected"))
+        .accessibilityValue(cents.map { tr("\(Int($0.rounded())) Cent", "\(Int($0.rounded())) cents") } ?? tr("kein Ton", "no note"))
     }
 }

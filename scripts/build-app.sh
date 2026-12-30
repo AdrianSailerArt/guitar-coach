@@ -1,11 +1,13 @@
 #!/bin/zsh
-# Baut dist/Gitarrenlehrer.app, lokal signiert (ad hoc).
+# Baut dist/Guitar Coach.app, lokal signiert (ad hoc).
 set -e
 cd "${0:A:h}/.."
 swift build -c release --product GuitarCoach
-app=dist/Gitarrenlehrer.app
+app="dist/Guitar Coach.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp scripts/AppIcon.icns "$app/Contents/Resources/"
+# Texte, die macOS selbst anzeigt, etwa die Frage nach dem Mikrofon.
+cp -R scripts/en.lproj scripts/de.lproj "$app/Contents/Resources/"
 # Neue Datei statt Überschreiben, sonst beendet macOS eine laufende App.
 rm -f "$app/Contents/MacOS/GuitarCoach"
 cp "$(swift build -c release --show-bin-path)/GuitarCoach" "$app/Contents/MacOS/"

@@ -10,7 +10,7 @@ struct TrackPicker: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(file.title).font(.headline1).foregroundStyle(Color.fg).accessibilityAddTraits(.isHeader)
-                Text("Welche Gitarrenspur willst du lernen?").font(.lead).foregroundStyle(Color.fgMuted)
+                Text(tr("Welche Gitarrenspur willst du lernen?", "Which guitar track do you want to learn?")).font(.lead).foregroundStyle(Color.fgMuted)
             }
             ScrollView {
                 VStack(spacing: 8) {
@@ -19,7 +19,7 @@ struct TrackPicker: View {
                             HStack {
                                 Text(track.name).font(.heading).foregroundStyle(Color.fg)
                                 Spacer()
-                                Text(track.noteCount == 1 ? "1 Ton" : "\(track.noteCount) Töne").font(.meta).foregroundStyle(Color.fgMuted)
+                                Text(track.noteCount == 1 ? tr("1 Ton", "1 note") : tr("\(track.noteCount) Töne", "\(track.noteCount) notes")).font(.meta).foregroundStyle(Color.fgMuted)
                             }
                             .padding(.horizontal, 16)
                             .frame(minHeight: 44)
@@ -32,7 +32,7 @@ struct TrackPicker: View {
             }
             HStack {
                 Spacer()
-                UiButton(title: "Abbrechen", icon: "xmark") { model.pendingImport = nil }.keyboardShortcut(.cancelAction)
+                UiButton(title: tr("Abbrechen", "Cancel"), icon: "xmark") { model.pendingImport = nil }.keyboardShortcut(.cancelAction)
             }
         }
         .padding(28)

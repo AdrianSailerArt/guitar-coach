@@ -1,40 +1,43 @@
 <p align="center">
-  <img src="docs/logo.png" width="160" alt="Logo: buntes Plektrum mit schwingender Saite auf einem Gitarrenhals">
+  <img src="docs/logo.png" width="160" alt="Logo: colourful guitar pick with a vibrating string on a guitar neck">
 </p>
 
-<h1 align="center">Gitarrenlehrer</h1>
+<h1 align="center">Guitar Coach</h1>
+
+<p align="center"><b>English</b> · <a href="README.de.md">Deutsch</a></p>
 
 <p align="center">
-  Gitarre lernen auf dem Mac. Die App hört dir übers Mikrofon zu und sagt dir, ob der Ton stimmt.
+  Learn guitar on your Mac. The app listens through your microphone and tells you whether you hit the right note.
 </p>
 
 <p align="center">
-  <a href="#installieren">Installieren</a> ·
-  <a href="#loslegen">Loslegen</a> ·
-  <a href="#eigene-songs-importieren">Songs importieren</a> ·
-  <a href="#häufige-fragen">Häufige Fragen</a> ·
-  <a href="#entwickeln">Entwickeln</a>
+  <a href="#install">Install</a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="#import-your-own-songs">Import songs</a> ·
+  <a href="#faq">FAQ</a> ·
+  <a href="#development">Development</a>
 </p>
 
-> **English:** A native macOS app for learning guitar. It listens through your microphone and checks notes, chords and timing.
-> It includes a tuner, a step-by-step course, technique lessons, rock and metal riffs, and import for Guitar Pro 7/8 and MusicXML.
-> The app and its lessons are in German only. To build it, install Xcode 16 or later and run `./scripts/build-app.sh`.
+![Play mode: coloured notes move along six strings towards a white line, with the fretboard below showing the next note](docs/play-en.jpg)
 
-## Was die App kann
+## What the app does
 
-- **Stimmgerät:** zeigt je Saite, ob du spannen oder lockern musst.
-- **Kurs in sechs Stufen:** von den leeren Saiten über offene Akkorde, Barré und Blues bis zu Jazzverbindungen und Tonleitern über den ganzen Hals.
-- **Techniken:** zwölf Lektionen zu Schlagmustern, Hammer-on, Pull-off, Slide, Bending und Palm Mute.
-- **Rock und Metal:** eigene Riffs und Übungen, gemeinfreie Stücke wie „House of the Rising Sun“ und „Für Elise“ sowie vier eigens geschriebene Metal-Songs.
-- **Üben und Spielen:** „Üben“ wartet auf den richtigen Ton oder Akkord. „Spielen“ zeigt eine Notenbahn und bewertet auch deinen Rhythmus.
-- **Eigene Songs:** Tab-Dateien aus Guitar Pro 7 und 8 oder als MusicXML importieren.
-- **Griffbrett immer im Blick:** auf Wunsch für Linkshänder gespiegelt.
+- **Tuner:** shows for each string whether to tighten or loosen it.
+- **Course in six levels:** from the open strings through open chords, barre chords and blues to jazz progressions and scales across the whole neck.
+- **Techniques:** twelve lessons on strumming patterns, hammer-ons, pull-offs, slides, bending and palm muting.
+- **Rock and metal:** original riffs and exercises, public-domain pieces such as “House of the Rising Sun” and “Für Elise”, and four metal songs written for this app.
+- **Practice and Play:** “Practice” waits for the right note or chord. “Play” shows a note lane and also rates your timing.
+- **Your own songs:** import tab files from Guitar Pro 7 and 8 or as MusicXML.
+- **English and German:** switch at any time, including note names (B or H) and every lesson.
+- **Fretboard always in view:** mirrored for left-handed players if you like.
 
-## Installieren
+![Lessons overview with chapters on the left and the list of technique lessons on the right](docs/lessons-en.jpg)
 
-Eine fertige App zum Herunterladen gibt es noch nicht. Du baust sie selbst, das sind drei Befehle.
+## Install
 
-**Du brauchst:** macOS 14 oder neuer, [Xcode](https://apps.apple.com/de/app/xcode/id497799835) 16 oder neuer und ein Mikrofon. Das eingebaute des Mac reicht.
+There is no ready-made download yet. You build the app yourself with three commands.
+
+**You need:** macOS 14 or later, [Xcode](https://apps.apple.com/us/app/xcode/id497799835) 16 or later and a microphone. Your Mac’s built-in one is fine.
 
 ```bash
 git clone https://github.com/AdrianSailerArt/guitar-coach.git
@@ -45,73 +48,75 @@ cd guitar-coach && ./scripts/build-app.sh
 ```
 
 ```bash
-open dist/Gitarrenlehrer.app
+open "dist/Guitar Coach.app"
 ```
 
-Willst du die App behalten, zieh `Gitarrenlehrer.app` aus dem Ordner `dist` in deine Programme.
+To keep the app, drag `Guitar Coach.app` from the `dist` folder into your Applications folder.
 
-## Loslegen
+## Get started
 
-1. Erlaube den Zugriff auf das Mikrofon, wenn macOS danach fragt.
-2. Stimme deine Gitarre. Beim ersten Start öffnet sich das Stimmgerät.
-3. Öffne mit `⌘L` die Lektionen und beginne mit Stufe 1. Kannst du schon spielen, steigst du direkt bei einer höheren Stufe ein.
-4. Miss vor dem ersten „Spielen“ dein Mikrofon ein. Erst dann stimmen „zu früh“ und „zu spät“.
+1. Allow access to the microphone when macOS asks.
+2. The app starts in your Mac’s language: German on German systems, English everywhere else. You can switch at the top of the lessons (`⌘L`).
+3. Tune your guitar. The tuner opens the first time you start the app.
+4. Press `⌘L` to open the lessons and begin with level 1. If you can already play, start at a higher level.
+5. Calibrate your microphone before you first use “Play”. Only then are “early” and “late” accurate.
 
-## Eigene Songs importieren
+## Import your own songs
 
-Zieh die Datei ins Fenster oder klick in den Lektionen auf „Importieren“.
+Drag the file into the window or click “Import” in the lessons.
 
-| Format | Endung | Lesbar |
+| Format | Extension | Readable |
 | --- | --- | --- |
-| Guitar Pro 7 und 8 | `.gp` | ja |
-| MusicXML | `.musicxml`, `.xml`, `.mxl` | ja |
-| Ältere Guitar-Pro-Dateien | `.gp3`, `.gp4`, `.gp5`, `.gpx` | nein, vorher in Guitar Pro oder MuseScore als MusicXML exportieren |
+| Guitar Pro 7 and 8 | `.gp` | yes |
+| MusicXML | `.musicxml`, `.xml`, `.mxl` | yes |
+| Older Guitar Pro files | `.gp3`, `.gp4`, `.gp5`, `.gpx` | no, export them as MusicXML from Guitar Pro or MuseScore first |
 
-Die App bringt alles auf normale Stimmung und 15 Bünde. Bendings, Vorschlagsnoten und Sprünge wie „D.C. al Coda“ fallen weg.
+The app converts everything to standard tuning and 15 frets. Bends, grace notes and jumps such as “D.C. al Coda” are left out.
 
-## Datenschutz
+## Privacy
 
-Die App nimmt nichts auf und schickt nichts ins Internet. Der Ton wird nur auf deinem Mac ausgewertet.
-Fortschritt und Einstellungen bleiben lokal, importierte Songs liegen in `~/Library/Application Support/Gitarrenlehrer/Songs`.
+The app records nothing and sends nothing to the internet. Sound is analysed only on your Mac.
+Progress and settings stay local, imported songs are stored in `~/Library/Application Support/Guitar Coach/Songs`.
 
-## Häufige Fragen
+## FAQ
 
-**Die App hört mich nicht.**
-Prüfe unter Systemeinstellungen → Datenschutz & Sicherheit → Mikrofon, ob der Zugriff erlaubt ist, und starte die App neu.
+**The app can’t hear me.**
+Check System Settings → Privacy & Security → Microphone to see whether access is allowed, then restart the app.
 
-**macOS fragt nach jedem Bauen wieder nach dem Mikrofon.**
-Das ist normal. Die App ist nur lokal signiert, deshalb hält macOS jeden Neubau für eine neue App.
+**macOS asks for the microphone again after every build.**
+That is normal. The app is only signed locally, so macOS treats every new build as a new app.
 
-**Ein Ton zählt, obwohl ich ihn auf einer anderen Saite gespielt habe.**
-Das Mikrofon hört Tonhöhen, keine Saiten. Derselbe Ton an anderer Stelle gilt auch als richtig.
+**A note counts even though I played it on a different string.**
+The microphone hears pitches, not strings. The same note in another place counts as right too.
 
-**Erkennt die App, ob ich eine Technik sauber spiele?**
-Nur zum Teil. Schlagrichtung und Fingerbewegung hört sie nicht. Neu angeschlagene oder ungedämpfte Töne geben einen Hinweis, halten dich aber nicht auf.
+**Can the app tell whether my technique is clean?**
+Only in part. It can’t hear strumming direction or finger movement. Notes you pluck again or don’t mute give you a hint but don’t stop you.
 
-## Entwickeln
+## Development
 
-Swift und SwiftUI, ohne fremde Pakete.
+Swift and SwiftUI, no third-party packages. Code comments are in German.
 
-- `Sources/GuitarCore`: Musiklogik, Erkennung, Import und Kursinhalte (`Course.swift`). Ohne Oberfläche und Mikrofon, dadurch testbar.
-- `Sources/GuitarCoach`: die App. Farben und Schriftgrößen stehen in `Theme.swift`.
-- `Tests/GuitarCoreTests`: Tests mit synthetischen Klängen. Echte Gitarren und Mikrofone können sich anders verhalten.
+- `Sources/GuitarCore`: music logic, detection, import and course content (`Course.swift`). No interface or microphone, so it can be tested.
+- `Sources/GuitarCoach`: the app. Colours and font sizes are in `Theme.swift`.
+- `Sources/GuitarCore/Language.swift`: language switching. German and English texts sit side by side: `tr("…", "…")` in views, `Localized("…", "…")` in lessons and songs.
+- `Tests/GuitarCoreTests`: tests with synthetic sounds. Real guitars and microphones may behave differently.
 
-Tests starten:
+Run the tests:
 
 ```bash
 ./scripts/test.sh
 ```
 
-Icon und Logo neu zeichnen (Vorlage: `scripts/make-icon.swift`):
+Redraw the icon and logo (source: `scripts/make-icon.swift`):
 
 ```bash
 ./scripts/make-icon.sh
 ```
 
-Die Schwellenwerte der Erkennung stehen in `ChordDetector.swift`, `OnsetDetector.swift`, `Practice.swift`, `PlaySession.swift` und `Technique.swift`.
+The detection thresholds are in `ChordDetector.swift`, `OnsetDetector.swift`, `Practice.swift`, `PlaySession.swift` and `Technique.swift`.
 
-Fehler gefunden oder eine Idee? Schreib ein [Issue](https://github.com/AdrianSailerArt/guitar-coach/issues). Bei Problemen mit der Erkennung helfen Mac-Modell, Mikrofon und die Lektion.
+Found a bug or have an idea? Open an [issue](https://github.com/AdrianSailerArt/guitar-coach/issues). For detection problems, please include your Mac model, microphone and the lesson.
 
-## Lizenz
+## License
 
-[MIT](LICENSE). Du darfst den Code verwenden, ändern und weitergeben, solange der Lizenztext dabei bleibt.
+[MIT](LICENSE). You may use, change and share the code as long as the license text stays with it.

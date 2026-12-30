@@ -43,7 +43,7 @@ enum GuitarProReader {
                 }
                 return bar
             }
-            tracks.append(TabTrack(id: number, name: track.text("Name") ?? "Spur \(number + 1)", tuning: tuning, bars: filled))
+            tracks.append(TabTrack(id: number, name: track.text("Name") ?? tr("Spur \(number + 1)", "Track \(number + 1)"), tuning: tuning, bars: filled))
         }
         let score = root.first("Score")
         return TabFile(title: score?.text("Title") ?? "", artist: score?.text("Artist") ?? "", tempo: tempo(root), tracks: tracks)

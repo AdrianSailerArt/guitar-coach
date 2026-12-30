@@ -58,7 +58,7 @@ private struct ChapterLink: View {
         .onHover { isHovered = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(level.heading)
-        .accessibilityValue("\(done) von \(level.lessons.count) erledigt")
+        .accessibilityValue(tr("\(done) von \(level.lessons.count) erledigt", "\(done) of \(level.lessons.count) done"))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }

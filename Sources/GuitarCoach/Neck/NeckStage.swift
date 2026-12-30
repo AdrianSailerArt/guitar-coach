@@ -71,9 +71,9 @@ struct NeckStage: View {
     private var summary: String {
         let targets = marks.filter { $0.kind == .target || $0.kind == .correct }.map { mark in
             let string = Guitar.stringNames[mark.position.string]
-            return mark.position.fret == 0 ? "Saite \(string) leer" : "Saite \(string), Bund \(mark.position.fret)"
+            return mark.position.fret == 0 ? tr("Saite \(string) leer", "\(string) string open") : tr("Saite \(string), Bund \(mark.position.fret)", "\(string) string, fret \(mark.position.fret)")
         }
-        let muted = mutedStrings.sorted().map { "Saite \(Guitar.stringNames[$0]) nicht anschlagen" }
-        return targets.isEmpty && muted.isEmpty ? "Keine Markierung" : (targets + muted).joined(separator: "; ")
+        let muted = mutedStrings.sorted().map { tr("Saite \(Guitar.stringNames[$0]) nicht anschlagen", "don’t play the \(Guitar.stringNames[$0]) string") }
+        return targets.isEmpty && muted.isEmpty ? tr("Keine Markierung", "No markers") : (targets + muted).joined(separator: "; ")
     }
 }

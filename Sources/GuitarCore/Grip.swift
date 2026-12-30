@@ -27,7 +27,9 @@ public struct NoteStep: Hashable, Sendable {
 }
 
 public enum Fingering {
-    public static let names = ["leer", "Zeigefinger", "Mittelfinger", "Ringfinger", "Kleiner Finger"]
+    public static var names: [String] {
+        tr(["leer", "Zeigefinger", "Mittelfinger", "Ringfinger", "Kleiner Finger"], ["open", "Index finger", "Middle finger", "Ring finger", "Little finger"])
+    }
 
     /// Ein Finger pro Bund. Umfasst die Lage fünf Bünde, streckt sich der Zeigefinger zurück.
     public static func assign(_ positions: [FretPosition]) -> [NoteStep] {
@@ -125,17 +127,17 @@ public struct Grip: Equatable, Sendable {
 
     public var hint: String {
         if let active = (dots + openStrings).first(where: \.isActive), dots.count + openStrings.count == 1 {
-            return active.finger == 0 ? "Leere Saite" : "\(Fingering.names[active.finger]), \(active.position.fret). Bund"
+            return active.finger == 0 ? tr("Leere Saite", "Open string") : tr("\(Fingering.names[active.finger]), \(active.position.fret). Bund", "\(Fingering.names[active.finger]), fret \(active.position.fret)")
         }
-        if let barre { return "Barré im \(barre.fret). Bund" }
-        return baseFret == 1 && !openStrings.isEmpty ? "Offener Griff" : "Ab dem \(baseFret). Bund"
+        if let barre { return tr("Barré im \(barre.fret). Bund", "Barre at fret \(barre.fret)") }
+        return baseFret == 1 && !openStrings.isEmpty ? tr("Offener Griff", "Open chord") : tr("Ab dem \(baseFret). Bund", "From fret \(baseFret)")
     }
 
     /// Vollständige Beschreibung für VoiceOver.
     public var spoken: String {
-        let pressed = dots.map { "\(Fingering.names[$0.finger]) auf Saite \(Guitar.stringNames[$0.position.string]), Bund \($0.position.fret)" }
-        let open = openStrings.map { "Saite \(Guitar.stringNames[$0.position.string]) leer" }
-        let muted = mutedStrings.sorted().map { "Saite \(Guitar.stringNames[$0]) nicht anschlagen" }
+        let pressed = dots.map { tr("\(Fingering.names[$0.finger]) auf Saite \(Guitar.stringNames[$0.position.string]), Bund \($0.position.fret)", "\(Fingering.names[$0.finger]) on the \(Guitar.stringNames[$0.position.string]) string, fret \($0.position.fret)") }
+        let open = openStrings.map { tr("Saite \(Guitar.stringNames[$0.position.string]) leer", "\(Guitar.stringNames[$0.position.string]) string open") }
+        let muted = mutedStrings.sorted().map { tr("Saite \(Guitar.stringNames[$0]) nicht anschlagen", "don’t play the \(Guitar.stringNames[$0]) string") }
         return (["\(title), \(hint)"] + pressed + open + muted).joined(separator: "; ")
     }
 }

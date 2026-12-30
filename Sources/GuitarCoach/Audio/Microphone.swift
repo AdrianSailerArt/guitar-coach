@@ -72,7 +72,7 @@ final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
             session.inputs.forEach(session.removeInput)
             guard session.canAddInput(input), session.outputs.contains(output) || session.canAddOutput(output) else {
                 session.commitConfiguration()
-                return .failed("\(device.localizedName) lässt sich nicht öffnen.")
+                return .failed(tr("\(device.localizedName) lässt sich nicht öffnen.", "\(device.localizedName) can’t be opened."))
             }
             session.addInput(input)
             if !session.outputs.contains(output) { session.addOutput(output) }
@@ -82,7 +82,7 @@ final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
         }
         analyzer = AudioAnalyzer(sampleRate: Self.sampleRate)
         if !session.isRunning { session.startRunning() }
-        return session.isRunning ? .listening : .failed("\(device.localizedName) liefert keinen Ton.")
+        return session.isRunning ? .listening : .failed(tr("\(device.localizedName) liefert keinen Ton.", "\(device.localizedName) delivers no sound."))
     }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {

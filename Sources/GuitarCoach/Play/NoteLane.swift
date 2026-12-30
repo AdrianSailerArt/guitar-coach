@@ -26,8 +26,8 @@ struct NoteLane: View {
         .background(Color.bg)
         .clipped()
         .accessibilityElement()
-        .accessibilityLabel("Notenbahn")
-        .accessibilityValue(index < score.steps.count ? "Schritt \(index + 1) von \(score.steps.count): \(score.steps[index].step.label)" : "Fertig")
+        .accessibilityLabel(tr("Notenbahn", "Note lane"))
+        .accessibilityValue(index < score.steps.count ? "\(tr("Schritt \(index + 1) von", "Step \(index + 1) of")) \(score.steps.count): \(score.steps[index].step.label)" : tr("Fertig", "Done"))
     }
 
     private func draw(_ context: GraphicsContext, _ size: CGSize, _ beat: Double, pulse: Double) {

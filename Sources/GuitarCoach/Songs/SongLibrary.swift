@@ -3,7 +3,15 @@ import GuitarCore
 
 /// Importierte Songs liegen nur auf diesem Mac, je Song eine Datei in „Application Support“.
 struct SongLibrary {
-    private let folder = URL.applicationSupportDirectory.appending(path: "Gitarrenlehrer/Songs")
+    private let folder = URL.applicationSupportDirectory.appending(path: "Guitar Coach/Songs")
+
+    init() {
+        // Bis Version 0.1 hieß die App „Gitarrenlehrer“. Die Songs von damals ziehen einmal um.
+        let old = URL.applicationSupportDirectory.appending(path: "Gitarrenlehrer/Songs")
+        guard FileManager.default.fileExists(atPath: old.path), !FileManager.default.fileExists(atPath: folder.path) else { return }
+        try? FileManager.default.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? FileManager.default.moveItem(at: old, to: folder)
+    }
 
     func load() -> [Song] {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []

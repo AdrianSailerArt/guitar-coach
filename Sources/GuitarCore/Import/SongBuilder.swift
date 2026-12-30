@@ -41,10 +41,14 @@ public enum SongBuilder {
             return SongSection(title: mark.title, bars: bars[mark.bar..<end].map(\.beats), events: inside)
         }.filter { !$0.events.isEmpty }
 
-        let artist = file.artist.isEmpty ? "Eigene Datei" : file.artist
-        var info = "Spur „\(track.name)“, Originaltempo \(Int(file.tempo.rounded()))."
-        if placer.moved > 0 { info += " \(placer.moved == 1 ? "Ein Ton liegt" : "\(placer.moved) Töne liegen") an anderer Stelle als im Original, damit alles in normaler Stimmung spielbar ist." }
-        return Result(song: Song(id: id, title: file.title, artist: artist, info: info, tempo: file.tempo, sections: sections), moved: placer.moved)
+        let artist = file.artist.isEmpty ? Localized("Eigene Datei", "Your own file") : Localized(file.artist)
+        let tempo = Int(file.tempo.rounded())
+        var (de, en) = ("Spur „\(track.name)“, Originaltempo \(tempo).", "Track “\(track.name)”, original tempo \(tempo).")
+        if placer.moved > 0 {
+            de += " \(placer.moved == 1 ? "Ein Ton liegt" : "\(placer.moved) Töne liegen") an anderer Stelle als im Original, damit alles in normaler Stimmung spielbar ist."
+            en += " \(placer.moved == 1 ? "One note has" : "\(placer.moved) notes have") moved from the original position so everything can be played in standard tuning."
+        }
+        return Result(song: Song(id: id, title: Localized(file.title), artist: artist, info: Localized(de, en), tempo: file.tempo, sections: sections), moved: placer.moved)
     }
 
     /// Wiederholungen und Klammern ausschreiben. Sprünge wie „D.C. al Coda“ werden nicht befolgt.
@@ -92,19 +96,22 @@ public enum SongBuilder {
     }
 
     /// Abschnitte aus der Datei, sonst alle acht Takte einer.
-    private static func boundaries(_ bars: [TabBar]) -> [(bar: Int, title: String)] {
-        var marks = bars.enumerated().compactMap { index, bar in bar.section.map { (bar: index, title: $0) } }
+    private static func boundaries(_ bars: [TabBar]) -> [(bar: Int, title: Localized)] {
+        var marks = bars.enumerated().compactMap { index, bar in bar.section.map { (bar: index, title: Localized($0)) } }
         // Eine ausgeschriebene Wiederholung ist kein neuer Abschnitt.
         marks = marks.enumerated().filter { $0.offset == 0 || $0.element.title != marks[$0.offset - 1].title }.map(\.element)
         if marks.isEmpty {
-            return stride(from: 0, to: bars.count, by: 8).map { ($0, "Takt \($0 + 1) bis \(min($0 + 8, bars.count))") }
+            return stride(from: 0, to: bars.count, by: 8).map { start in
+                let (first, last) = (start + 1, min(start + 8, bars.count))
+                return (start, Localized("Takt \(first) bis \(last)", "Bars \(first) to \(last)"))
+            }
         }
-        if let first = marks.first, first.bar > 0 { marks.insert((0, "Anfang"), at: 0) }
-        var seen: [String: Int] = [:]
+        if let first = marks.first, first.bar > 0 { marks.insert((0, Localized("Anfang", "Beginning")), at: 0) }
+        var seen: [Localized: Int] = [:]
         return marks.map { mark in
             seen[mark.title, default: 0] += 1
             let number = seen[mark.title] ?? 1
-            return (mark.bar, number > 1 ? "\(mark.title) (\(number))" : mark.title)
+            return (mark.bar, number > 1 ? Localized("\(mark.title.de) (\(number))", "\(mark.title.en) (\(number))") : mark.title)
         }
     }
 }

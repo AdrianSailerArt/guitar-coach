@@ -14,6 +14,14 @@ enum LessonMode: Hashable { case practice, play }
 final class AppModel {
     var page: Page { didSet { if page != oldValue { section = nil; openPage() } } }
     var leftHanded: Bool { didSet { defaults.set(leftHanded, forKey: "leftHanded") } }
+    /// Beobachtet wird `Language.current` selbst.
+    var language: Language {
+        get { Language.current }
+        set {
+            Language.current = newValue
+            defaults.set(newValue.rawValue, forKey: "language")
+        }
+    }
     var tuner = TunerState()
     var isMenuOpen = false
     /// Songs: gewählter Abschnitt, nil = ganzer Song.
@@ -51,6 +59,7 @@ final class AppModel {
     @ObservationIgnored private var importedLessons: [String: Lesson] = [:]
 
     init() {
+        Language.current = UserDefaults.standard.string(forKey: "language").flatMap(Language.init) ?? .system
         let done = Set(UserDefaults.standard.stringArray(forKey: "completed") ?? [])
         completed = done
         let entry = max(1, UserDefaults.standard.integer(forKey: "entryLevel"))
@@ -221,11 +230,11 @@ final class AppModel {
         } catch let error as TabImportError {
             importError = error.localizedDescription
         } catch {
-            importError = "Die Datei lässt sich nicht öffnen: \(error.localizedDescription)"
+            importError = tr("Die Datei lässt sich nicht öffnen: \(error.localizedDescription)", "The file can’t be opened: \(error.localizedDescription)")
         }
     }
 
-    func importFailed(_ error: Error) { importError = "Die Datei lässt sich nicht öffnen: \(error.localizedDescription)" }
+    func importFailed(_ error: Error) { importError = tr("Die Datei lässt sich nicht öffnen: \(error.localizedDescription)", "The file can’t be opened: \(error.localizedDescription)") }
 
     func add(_ track: TabTrack, from file: TabFile) {
         pendingImport = nil
@@ -235,7 +244,7 @@ final class AppModel {
             showImported(library.load())
             open(.lesson(song.id))
         } catch {
-            importError = "Der Song lässt sich nicht speichern: \(error.localizedDescription)"
+            importError = tr("Der Song lässt sich nicht speichern: \(error.localizedDescription)", "The song can’t be saved: \(error.localizedDescription)")
         }
     }
 
@@ -248,7 +257,7 @@ final class AppModel {
             completed.remove(song.id)
             defaults.set(completed.sorted(), forKey: "completed")
         } catch {
-            importError = "Der Song lässt sich nicht löschen: \(error.localizedDescription)"
+            importError = tr("Der Song lässt sich nicht löschen: \(error.localizedDescription)", "The song can’t be deleted: \(error.localizedDescription)")
         }
     }
 

@@ -1,3 +1,4 @@
+import GuitarCore
 import SwiftUI
 
 struct UiSearchField: View {
@@ -21,8 +22,8 @@ struct UiSearchField: View {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(Color.fgMuted).frame(width: 24, height: 24).contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Suche leeren")
-                .help("Suche leeren")
+                .accessibilityLabel(tr("Suche leeren", "Clear search"))
+                .help(tr("Suche leeren", "Clear search"))
             }
         }
         .font(.bodyText)

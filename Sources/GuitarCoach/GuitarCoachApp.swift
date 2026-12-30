@@ -7,7 +7,7 @@ struct GuitarCoachApp: App {
     @State private var model = AppModel()
 
     var body: some Scene {
-        Window("Gitarrenlehrer", id: "main") {
+        Window("Guitar Coach", id: "main") {
             ContentView()
                 .environment(model)
                 .preferredColorScheme(.dark)

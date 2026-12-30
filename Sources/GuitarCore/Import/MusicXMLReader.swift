@@ -13,7 +13,7 @@ enum MusicXMLReader {
             let bars = part.elements(forName: "measure").map { reader.bar($0) }
             tempo = tempo ?? reader.tempo
             let name = names[part.value("id") ?? ""] ?? ""
-            return TabTrack(id: number, name: name.isEmpty ? "Spur \(number + 1)" : name, tuning: reader.openStrings, bars: reader.selectStaff(bars))
+            return TabTrack(id: number, name: name.isEmpty ? tr("Spur \(number + 1)", "Track \(number + 1)") : name, tuning: reader.openStrings, bars: reader.selectStaff(bars))
         }
         let composer = root.first("identification")?.elements(forName: "creator").first { $0.value("type") == "composer" }?.stringValue ?? ""
         return TabFile(title: root.first("work")?.text("work-title") ?? root.text("movement-title") ?? "",

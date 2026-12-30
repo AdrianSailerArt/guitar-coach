@@ -1,3 +1,4 @@
+import GuitarCore
 import SwiftUI
 
 /// Zeigt beim Ziehen, wie weit der Ton noch vom Ziel entfernt ist.
@@ -33,8 +34,8 @@ struct BendMeter: View {
     }
 
     private var text: String {
-        guard let cents else { return "Zupfe und zieh die Saite hoch" }
-        if abs(cents) <= Self.tolerance { return "Stimmt, halten" }
-        return cents < 0 ? "Weiter ziehen, noch \(Int(-cents)) Cent" : "Zu hoch, \(Int(cents)) Cent zurück"
+        guard let cents else { return tr("Zupfe und zieh die Saite hoch", "Pluck and bend the string up") }
+        if abs(cents) <= Self.tolerance { return tr("Stimmt, halten", "That’s it, hold") }
+        return cents < 0 ? tr("Weiter ziehen, noch \(Int(-cents)) Cent", "Keep bending, \(Int(-cents)) cents to go") : tr("Zu hoch, \(Int(cents)) Cent zurück", "Too high, back \(Int(cents)) cents")
     }
 }
