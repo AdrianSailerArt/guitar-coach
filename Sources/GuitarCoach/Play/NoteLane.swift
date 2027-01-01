@@ -3,6 +3,7 @@ import QuartzCore
 import SwiftUI
 
 /// Sechs Saiten, auf denen die Noten im Takt von rechts zur Spiellinie laufen. Hohe E-Saite oben wie auf dem Hals.
+/// Angeschlagen wird, wenn der Anfang der Note die Linie berührt. Dann ist auch der Zielring der Saite voll.
 struct NoteLane: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let score: Score
@@ -21,7 +22,7 @@ struct NoteLane: View {
             let exact = beat(CACurrentMediaTime())
             // Ohne Gleiten: in halben Schlägen weiterspringen.
             let shown = reduceMotion ? (exact * 2).rounded(.down) / 2 : exact
-            Canvas { context, size in draw(context, size, shown, pulse: exact - exact.rounded(.down)) }
+            Canvas { context, size in draw(context, size, shown, sinceNote: exact - (score.steps.last { $0.start <= exact }?.start ?? -.infinity)) }
         }
         .background(Color.bg)
         .clipped()
@@ -30,7 +31,7 @@ struct NoteLane: View {
         .accessibilityValue(index < score.steps.count ? "\(tr("Schritt \(index + 1) von", "Step \(index + 1) of")) \(score.steps.count): \(score.steps[index].step.label)" : tr("Fertig", "Done"))
     }
 
-    private func draw(_ context: GraphicsContext, _ size: CGSize, _ beat: Double, pulse: Double) {
+    private func draw(_ context: GraphicsContext, _ size: CGSize, _ beat: Double, sinceNote: Double) {
         let rowHeight = (size.height - Self.header - 8) / 6
         let y = { (string: Int) in Self.header + (CGFloat(5 - string) + 0.5) * rowHeight }
         let x = { (position: Double) in Self.lineX + CGFloat(position - beat) * Self.beatWidth }
@@ -58,26 +59,62 @@ struct NoteLane: View {
             layer.opacity = isSkipped ? 0.3 : (number < index ? 0.75 : 1)
             for position in item.step.positions {
                 let height = rowHeight * 0.86
-                let rect = CGRect(x: left - height / 2, y: y(position.string) - height / 2, width: width, height: height)
+                let rect = CGRect(x: left, y: y(position.string) - height / 2, width: width, height: height)
                 let pill = Path(roundedRect: rect, cornerRadius: height / 2)
                 layer.fill(pill, with: .color(result?.timing == .exact ? .markCorrect : .finger(finger(item.step, position))))
                 if number == index { layer.stroke(pill, with: .color(.markHeard), lineWidth: 2) }
                 layer.draw(Text("\(position.fret)" + (item.step.isBend ? item.step.technique?.mark ?? "" : "")).font(.label).foregroundStyle(Color.onMark),
-                           at: CGPoint(x: item.step.isBend ? left - 5 : left, y: y(position.string)), anchor: item.step.isBend ? .leading : .center)
+                           at: CGPoint(x: left + height / 2 - (item.step.isBend ? 5 : 0), y: y(position.string)), anchor: item.step.isBend ? .leading : .center)
             }
             if number > 0, let technique = item.step.technique, technique.isBound, !item.step.isBend,
                let from = score.steps[number - 1].step.positions.first, let to = item.step.positions.first {
-                drawBow(layer, technique, from: CGPoint(x: x(score.steps[number - 1].start), y: y(from.string)),
-                        to: CGPoint(x: left, y: y(to.string)), rowHeight: rowHeight)
+                drawBow(layer, technique, from: CGPoint(x: x(score.steps[number - 1].start) + rowHeight * 0.43, y: y(from.string)),
+                        to: CGPoint(x: left + rowHeight * 0.43, y: y(to.string)), rowHeight: rowHeight)
             }
             let label = item.step.technique == .palmMute ? "\(item.step.label) P.M." : item.step.label
-            layer.draw(Text(label).font(.label).foregroundStyle(Color.markHeard), at: CGPoint(x: left, y: Self.header / 2))
+            layer.draw(Text(label).font(.label).foregroundStyle(Color.markHeard), at: CGPoint(x: left, y: Self.header / 2), anchor: .leading)
         }
 
+        drawTargets(context, beat, rowHeight: rowHeight, y: y)
         drawHit(context, rowHeight: rowHeight, y: y)
 
-        // Die Linie pulsiert auf jedem Schlag.
-        vertical(Self.lineX, .markHeard, 3 + 5 * CGFloat(max(0, 1 - pulse * 4)))
+        // Die Linie pulsiert nur, wenn eine Note fällig ist. Den Grundschlag zeigt `BeatPulse`.
+        vertical(Self.lineX, .markHeard, 3 + 5 * CGFloat(max(0, 1 - sinceNote * 4)))
+    }
+
+    /// Zielringe links an der Linie, für jede Saite des nächsten Schritts. Sie füllen sich über den letzten Schlag
+    /// und sind genau beim Anschlag voll. Bis die Note gespielt ist, bleiben sie ausgefüllt stehen.
+    private func drawTargets(_ context: GraphicsContext, _ beat: Double, rowHeight: CGFloat, y: (Int) -> CGFloat) {
+        guard score.steps.indices.contains(index) else { return }
+        let item = score.steps[index]
+        // Bei schnellen Noten erst ab der vorigen Note, sonst wäre der Ring schon zum Teil voll.
+        let lead = index > 0 ? min(1, max(0.1, item.start - score.steps[index - 1].start)) : 1
+        let progress = max(0, min(1, 1 - (item.start - beat) / lead))
+        let isDue = progress >= 1
+        for position in item.step.positions {
+            let circle = Self.targetCircle(item.step, rowHeight: rowHeight, y: y(position.string))
+            let ring = Path(ellipseIn: circle.insetBy(dx: 2.5, dy: 2.5))
+            context.fill(Path(ellipseIn: circle), with: .color(.bg))
+            context.stroke(ring, with: .color(.laneBar), lineWidth: 3)
+            if isDue {
+                context.fill(Path(ellipseIn: circle), with: .color(.markHeard))
+                // Der Ring verdeckt die Zahl der Note, sobald sie über die Linie läuft.
+                context.draw(Text("\(position.fret)").font(.label).foregroundStyle(Color.onMark), at: CGPoint(x: circle.midX, y: circle.midY))
+            }
+            guard progress > 0, !isDue else { continue }
+            let arc = Path {
+                $0.addArc(center: CGPoint(x: circle.midX, y: circle.midY), radius: circle.width / 2 - 2.5,
+                          startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * progress), clockwise: false)
+            }
+            context.stroke(arc, with: .color(.markHeard), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+        }
+    }
+
+    /// Der Ring berührt die Linie von links, die Note kommt von rechts.
+    /// Einzelne Töne haben Platz für einen größeren Ring, bei Akkorden liegen die Ringe dicht an dicht.
+    private static func targetCircle(_ step: PracticeStep, rowHeight: CGFloat, y: CGFloat) -> CGRect {
+        let size = rowHeight * (step.positions.count > 1 ? 1 : 1.35)
+        return CGRect(x: lineX - size - 2, y: y - size / 2, width: size, height: size)
     }
 
     /// Verbindet gebundene Töne wie in Tabulaturen: Bogen für Hammer-on und Pull-off, Linie für den Slide.
@@ -98,16 +135,20 @@ struct NoteLane: View {
         context.draw(Text(technique.mark).font(.meta.bold()).foregroundStyle(Color.onMark), at: middle)
     }
 
-    /// Ringe an der Spiellinie, grün bei genau, gelb bei zu früh oder zu spät.
+    /// Der Zielring pulst beim Anschlag sanft nach außen, grün bei genau, gelb bei zu früh oder zu spät.
     private func drawHit(_ context: GraphicsContext, rowHeight: CGFloat, y: (Int) -> CGFloat) {
         guard !reduceMotion, let lastHit, score.steps.indices.contains(lastHit.index) else { return }
-        let age = (CACurrentMediaTime() - lastHit.time) / 0.5
+        let age = (CACurrentMediaTime() - lastHit.time) / 0.45
         guard (0..<1).contains(age) else { return }
         let color: Color = lastHit.timing == .exact ? .success : .warning
-        for position in score.steps[lastHit.index].step.positions {
-            let radius = rowHeight * (0.5 + 1.6 * age)
-            let ring = Path(ellipseIn: CGRect(x: Self.lineX - radius, y: y(position.string) - radius, width: radius * 2, height: radius * 2))
-            context.fill(ring, with: .color(color.opacity(0.3 * (1 - age))))
+        // Schnell los, weich auslaufen.
+        let growth = 1 - pow(1 - age, 3)
+        let step = score.steps[lastHit.index].step
+        for position in step.positions {
+            let target = Self.targetCircle(step, rowHeight: rowHeight, y: y(position.string))
+            let spread = -target.width * 0.35 * growth
+            let ring = Path(ellipseIn: target.insetBy(dx: spread, dy: spread))
+            context.fill(ring, with: .color(color.opacity(0.55 * (1 - age))))
             context.stroke(ring, with: .color(color.opacity(1 - age)), lineWidth: 3)
         }
     }

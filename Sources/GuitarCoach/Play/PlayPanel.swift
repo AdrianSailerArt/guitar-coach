@@ -46,7 +46,7 @@ struct PlayPanel: View {
                 } else if model.latency == nil {
                     Notice(tone: .warning, text: tr("Miss dein Mikrofon einmal ein, damit „zu früh“ und „zu spät“ stimmen.", "Calibrate your microphone once so that “early” and “late” are accurate."))
                 } else {
-                    Text(tr("Spiele jeden Ton, wenn er die weiße Linie erreicht.", "Play each note when it reaches the white line.")).font(.lead).foregroundStyle(Color.fgMuted)
+                    Text(tr("Schlage an, wenn der Ring voll ist und die Note die weiße Linie berührt.", "Play when the ring is full and the note touches the white line.")).font(.lead).foregroundStyle(Color.fgMuted)
                 }
             }
         }
