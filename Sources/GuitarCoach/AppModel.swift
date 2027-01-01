@@ -60,8 +60,10 @@ final class AppModel {
     private(set) var inputDevice: String?
     private(set) var level = 0.0
     private(set) var heard: Int?
-    private(set) var isPlaying = false { didSet { if !isPlaying { playingGrip = nil } } }
+    private(set) var isPlaying = false { didSet { if !isPlaying { playingGrip = nil; melody = nil } } }
     private(set) var playbackFailed = false
+    /// Beginn und Tempo der vorgespielten Liedmelodie, damit das Liedblatt mitläuft.
+    private(set) var melody: (start: Double, tempo: Double)?
     private(set) var completed: Set<String>
     private(set) var entryLevel: Int
 
@@ -133,7 +135,7 @@ final class AppModel {
     var latency: Double? { inputDevice.flatMap { latencies[$0] } }
 
     var currentStep: PracticeStep? {
-        mode == .play ? (play ?? previewPlay)?.current?.step : session?.current
+        mode == .play ? (play ?? previewPlay).flatMap { $0.current ?? ($0.isSteady ? $0.score.steps.last : nil) }?.step : session?.current
     }
 
     var nextStep: PracticeStep? {
@@ -143,7 +145,7 @@ final class AppModel {
 
     /// Zeigt vor dem Start den ersten Griff.
     private var previewPlay: PlaySession? {
-        score.map { PlaySession(score: $0, tempo: tempo, latency: 0, startTime: 0) }
+        score.map { PlaySession(score: $0, tempo: tempo, latency: 0, startTime: 0, isSteady: lesson?.singAlong != nil) }
     }
 
     /// Anteil der laufenden Übung, 0…1.
@@ -168,8 +170,10 @@ final class AppModel {
     }
 
     func startPlaying() {
+        stopExample()
+        isRecorded = false
         calibration = nil
-        play = score.map { PlaySession(score: $0, tempo: tempo, latency: latency ?? 0, startTime: CACurrentMediaTime()) }
+        play = score.map { PlaySession(score: $0, tempo: tempo, latency: latency ?? 0, startTime: CACurrentMediaTime(), isSteady: lesson?.singAlong != nil) }
     }
 
     func stopPlaying() {
@@ -178,6 +182,7 @@ final class AppModel {
     }
 
     func startCalibration() {
+        stopExample()
         play = nil
         calibration = Calibration(startTime: CACurrentMediaTime())
     }
@@ -295,6 +300,8 @@ final class AppModel {
 
     /// Was nach einer Lektion kommt. Gestimmt ist meist schon seit der Einführung.
     func following(_ lesson: Lesson) -> Lesson? {
+        // Nach einem Lied geht es im Kurs weiter, nicht mit einem vielleicht noch zu schweren Lied.
+        if lesson.singAlong != nil { return nextLesson?.id == lesson.id ? Course.lesson(after: lesson.id) : nextLesson }
         let next = Course.lesson(after: lesson.id)
         return next?.id == Course.tuning.id && completed.contains(Course.tuning.id) ? Course.lesson(after: Course.tuning.id) : next
     }
@@ -316,6 +323,7 @@ final class AppModel {
     }
 
     func playExample(all: Bool) {
+        if all, lesson?.singAlong != nil { return playMelody() }
         guard let session, let score else { return }
         if !all, session.isDrilling, let current = session.current {
             return listen(to: [TimedStep(step: current, start: 0, beats: 2)], tempo: 60)
@@ -325,6 +333,20 @@ final class AppModel {
         while start > 0, start < score.steps.count, score.steps[start].step.technique?.isBound == true { start -= 1 }
         let steps = all ? score.steps : Array(score.steps[start..<min(session.index + 1, score.steps.count)])
         listen(to: steps, tempo: tempo)
+    }
+
+    /// Spielt das ganze Lied mit Melodie und Akkorden vor.
+    func playMelody() {
+        guard let song = lesson?.singAlong else { return }
+        listen(melodyTempo: tempo) { [tempo] in ExamplePlayer.render(song, tempo: tempo) }
+    }
+
+    /// Lieder, deren Griffe man nach dieser Lektion alle kennt.
+    func newSongs(after lesson: Lesson) -> [Lesson] { SongBook.songs(after: lesson.id).filter { !isMastered($0) } }
+
+    func sing(_ song: Lesson) {
+        mode = .play
+        open(.lesson(song.id))
     }
 
     func openGrips() {
@@ -345,18 +367,23 @@ final class AppModel {
     }
 
     private func listen(to steps: [TimedStep], tempo: Double) {
+        listen { ExamplePlayer.render(steps, tempo: tempo) }
+    }
+
+    private func listen(melodyTempo: Double? = nil, render: @escaping @Sendable () -> [Float]) {
         stopExample()
         playbackFailed = false
         isPlaying = true
         playback = Task { [weak self] in
             // Ein ganzer Song braucht einen Moment, das Fenster soll dabei nicht hängen.
-            let audio = await Task.detached { ExamplePlayer.render(steps, tempo: tempo) }.value
+            let audio = await Task.detached(operation: render).value
             guard !Task.isCancelled, let self else { return }
             guard let duration = player.play(audio) else {
                 playbackFailed = true
                 isPlaying = false
                 return
             }
+            if let melodyTempo { melody = (CACurrentMediaTime(), melodyTempo) }
             // Nachhall abwarten, damit die App sich nicht selbst hört.
             try? await Task.sleep(for: .seconds(duration + 0.5))
             if !Task.isCancelled { isPlaying = false }
@@ -375,7 +402,7 @@ final class AppModel {
     }
 
     /// Jeder Song merkt sich sein Tempo, die Lektionen teilen sich eins.
-    private var tempoKey: String { lesson?.song.map { "tempo-\($0.id)" } ?? "tempo" }
+    private var tempoKey: String { (lesson?.song?.id ?? lesson?.singAlong?.id).map { "tempo-\($0)" } ?? "tempo" }
 
     func importFile(_ url: URL) {
         importError = nil
@@ -439,7 +466,7 @@ final class AppModel {
         highestFret = score?.steps.flatMap(\.step.positions).map(\.fret).max() ?? 0
         session = score.map { PracticeSession(steps: $0.steps.map(\.step)) }
         let saved = defaults.double(forKey: tempoKey)
-        tempo = saved > 0 ? saved : song?.startTempo ?? 60
+        tempo = saved > 0 ? saved : song?.startTempo ?? lesson?.singAlong?.startTempo ?? 60
     }
 
     private func receive(_ frame: AnalysisFrame) {
@@ -470,6 +497,12 @@ final class AppModel {
     }
 
     private func storeIfFinished() {
+        if mode == .play, !isRecorded, let lesson, lesson.singAlong != nil, let play, play.isFinished {
+            isRecorded = true
+            // Beim Mitsingen überhört das Mikrofon einzelne Schläge, deshalb reichen zwei Drittel.
+            if PlaySummary(play.results).isMostlyPlayed { record(lesson, steps: play.results.count, skipped: 0, mistakes: 0) }
+            return
+        }
         // Ein einzelner Abschnitt ist noch nicht der ganze Song.
         guard !isRecorded, isLessonFinished, section == nil, let lesson else { return }
         isRecorded = true

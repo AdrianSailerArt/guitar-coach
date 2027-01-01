@@ -7,6 +7,8 @@ public enum PlayFeedback: Sendable, Equatable {
     case hit(Timing, offset: Double)
     case wrongNote(played: Int, target: Int)
     case weakChord(missing: [Int])
+    /// Ein Schlag blieb aus, das Lied läuft weiter.
+    case missed
 }
 
 /// Ordnet jedem Anschlag den Ton oder Akkord zu, der darauf folgt.
@@ -97,13 +99,18 @@ public struct PlaySession: Sendable {
     public let secondsPerBeat: Double
     /// Verzögerung aus dem Einmessen.
     public let latency: Double
+    /// Die Zeit läuft durch, auch wenn ein Schlag ausbleibt. Es zählt nur, dass im Takt angeschlagen wurde, nicht welcher Griff.
+    public let isSteady: Bool
     public private(set) var index = 0
     /// Ein Eintrag je erledigtem Schritt, nil = übersprungen.
     public private(set) var results: [Result?] = []
     public private(set) var feedback = PlayFeedback.none
     public private(set) var lastHit: Hit?
     private var anchorTime: Double
-    private var anchorBeat = -PlaySession.countIn
+    private var anchorBeat: Double
+    private var gate = StrumGate()
+    /// Bei durchlaufender Zeit ist erst nach dem letzten Takt Schluss.
+    private var hasEnded = false
     private var listener = StrikeListener()
     private var watch = TechniqueWatch()
 
@@ -112,15 +119,19 @@ public struct PlaySession: Sendable {
     public var hintCount: Int { watch.hintCount }
     public var bendCents: Double? { watch.bendCents }
 
-    public init(score: Score, tempo: Double, latency: Double, startTime: Double) {
+    public init(score: Score, tempo: Double, latency: Double, startTime: Double, isSteady: Bool = false) {
         self.score = score
         self.latency = latency
         secondsPerBeat = 60 / tempo
         anchorTime = startTime
+        self.isSteady = isSteady
+        // Ein ganzer Takt, bei einem Auftakt dazu der Anfang seines Takts.
+        let bar = Double(score.beatsPerBar), pickup = score.bars.first ?? 0
+        anchorBeat = -(isSteady ? bar + (pickup > 0 ? bar - pickup : 0) : Self.countIn)
     }
 
     public var current: TimedStep? { index < score.steps.count ? score.steps[index] : nil }
-    public var isFinished: Bool { current == nil }
+    public var isFinished: Bool { isSteady ? hasEnded : current == nil }
 
     /// Wann der aktuelle Schritt die Linie erreicht.
     public var dueTime: Double? { current.map { anchorTime + ($0.start - anchorBeat) * secondsPerBeat } }
@@ -135,16 +146,17 @@ public struct PlaySession: Sendable {
         }
     }
 
-    public func isWaiting(at time: Double) -> Bool { dueTime.map { time > $0 + grace } ?? false }
+    public func isWaiting(at time: Double) -> Bool { !isSteady && (dueTime.map { time > $0 + grace } ?? false) }
 
     /// Position auf der Zeitachse in Schlägen, negativ beim Einzählen.
     public func beat(at time: Double) -> Double {
         let running = anchorBeat + (time - anchorTime) / secondsPerBeat
-        guard let current else { return running }
+        guard !isSteady, let current else { return running }
         return min(running, current.start + grace / secondsPerBeat)
     }
 
     public mutating func feed(_ frame: AnalysisFrame) {
+        if isSteady { return keepTime(frame) }
         watch.observe(frame)
         guard let current else { return }
         switch current.step {
@@ -175,6 +187,43 @@ public struct PlaySession: Sendable {
         case .weakChord(let missing):
             if frame.time - 1 > (dueTime ?? 0) - secondsPerBeat { feedback = .weakChord(missing: missing) }
         }
+    }
+
+    private mutating func keepTime(_ frame: AnalysisFrame) {
+        let strikes = gate.feed(frame, strings: (current ?? score.steps.last)?.step.positions.count ?? 6).map { $0 - latency }
+        if !strikes.isEmpty, let match = match(strikes) {
+            while index < match.index { miss() }
+            let timing: Timing = abs(match.offset) <= 0.12 ? .exact : (match.offset < 0 ? .early : .late)
+            results.append(Result(timing: timing, offset: match.offset))
+            feedback = .hit(timing, offset: match.offset)
+            lastHit = Hit(index: index, timing: timing, time: frame.time)
+            index += 1
+        }
+        // Erst wenn auch ein später Schlag schon bestätigt wäre, gilt er als ausgelassen.
+        while let dueTime, frame.time - latency > dueTime + window(index) + StrumGate.confirmation + 0.1 { miss() }
+        if current == nil, beat(at: frame.time) >= score.length { hasEnded = true }
+    }
+
+    private mutating func miss() {
+        results.append(nil)
+        feedback = .missed
+        index += 1
+    }
+
+    /// Der Schlag, der einem noch offenen Akkord am nächsten liegt. Fällt eine Silbe dicht neben den Schlag, zählt so der Schlag.
+    private func match(_ strikes: [Double]) -> (index: Int, offset: Double)? {
+        for number in index..<min(index + 2, score.steps.count) {
+            let due = anchorTime + (score.steps[number].start - anchorBeat) * secondsPerBeat
+            guard let offset = strikes.map({ $0 - due }).min(by: { abs($0) < abs($1) }), abs(offset) <= window(number) else { continue }
+            return (number, offset)
+        }
+        return nil
+    }
+
+    /// So weit darf ein Schlag danebenliegen. Bei dichten Akkorden reicht es höchstens bis zur Mitte zum nächsten.
+    private func window(_ number: Int) -> Double {
+        let gaps = [number - 1, number].filter { $0 >= 0 && $0 + 1 < score.steps.count }.map { score.steps[$0 + 1].start - score.steps[$0].start }
+        return min(0.35, (gaps.min() ?? .infinity) * secondsPerBeat / 2)
     }
 
     public mutating func skip(at time: Double) {
@@ -237,6 +286,8 @@ public struct PlaySummary: Sendable, Equatable {
     public let late: Int
     public let skipped: Int
     public let tendency: Tendency
+    /// Mindestens zwei Drittel der Schläge waren zu hören.
+    public var isMostlyPlayed: Bool { (total - skipped) * 3 >= total * 2 }
 
     public init(_ results: [PlaySession.Result?]) {
         let played = results.compactMap { $0 }

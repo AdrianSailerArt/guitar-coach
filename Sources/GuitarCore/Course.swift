@@ -17,14 +17,17 @@ public struct Lesson: Identifiable, Sendable {
     public var beats: [Double]? = nil
     /// Erklärseite vor der Übung.
     public var basics: Basics? = nil
+    /// Lied zum Mitsingen, im Spielmodus läuft es ohne Halt durch.
+    public var singAlong: SingAlong? = nil
 
-    init(id: String, title: Localized, goal: Localized, text: Localized, tip: Localized, exercise: Exercise, song: Song? = nil, beats: [Double]? = nil, basics: Basics? = nil) {
+    init(id: String, title: Localized, goal: Localized, text: Localized, tip: Localized, exercise: Exercise, song: Song? = nil, beats: [Double]? = nil, basics: Basics? = nil, singAlong: SingAlong? = nil) {
         self.id = id
         words = (title, goal, text, tip)
         self.exercise = exercise
         self.song = song
         self.beats = beats
         self.basics = basics
+        self.singAlong = singAlong
     }
 
     public var title: String { words.title.text }
@@ -437,7 +440,8 @@ public enum Course {
     /// Bereiche neben den Stufen, ohne Freischalten.
     public static let songs = Level(id: 9, title: Localized("Metal-Songs", "Metal songs"), lessons: MetalSongs.all.map(\.lesson))
     public static let techniques = Level(id: 11, title: Localized("Techniken", "Techniques"), lessons: TechniqueLessons.all)
-    public static let extras = [songs, rock, metal, techniques]
+    public static let songBook = Level(id: 12, title: Localized("Liederbuch", "Songbook"), lessons: SongBook.lessons)
+    public static let extras = [songBook, songs, rock, metal, techniques]
 
     public static let lessons = (levels + extras).flatMap(\.lessons)
 

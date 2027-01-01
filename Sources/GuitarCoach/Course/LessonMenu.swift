@@ -20,7 +20,7 @@ struct LessonMenu: View {
         let groups = [
             ChapterGroup(title: tr("Kurs", "Course"), levels: Course.levels),
             ChapterGroup(title: tr("Technik und Stile", "Technique and styles"), levels: [Course.techniques, Course.rock, Course.metal]),
-            ChapterGroup(title: "Songs", levels: [Course.songs, model.importedLevel]),
+            ChapterGroup(title: "Songs", levels: [Course.songBook, Course.songs, model.importedLevel]),
         ]
         let chapters = groups.flatMap(\.levels)
             .map { Chapter(level: $0, visible: $0.lessons.filter(matches)) }
@@ -123,7 +123,7 @@ struct LessonMenu: View {
         case .all: true
         case .open: !isDone && model.isUnlocked(lesson)
         case .done: isDone
-        case .songs: lesson.song != nil
+        case .songs: lesson.song != nil || lesson.singAlong != nil
         }
         return passes && (query.isEmpty || lesson.title.localizedStandardContains(query) || lesson.goal.localizedStandardContains(query))
     }

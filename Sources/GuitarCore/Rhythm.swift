@@ -21,11 +21,11 @@ public struct Score: Sendable {
     public let length: Double
 
     /// Für Songs mit Pausen und wechselnden Taktarten.
-    init(timed steps: [TimedStep], bars: [Double], length: Double) {
+    init(timed steps: [TimedStep], bars: [Double], length: Double, beatsPerBar: Int = 4) {
         self.steps = steps
         self.bars = bars
         self.length = length
-        beatsPerBar = 4
+        self.beatsPerBar = beatsPerBar
     }
 
     public init(_ steps: [PracticeStep], beats: [Double], beatsPerBar: Int = 4, pickup: Double = 0) {
@@ -56,6 +56,7 @@ extension Lesson {
     /// Melodien im echten Rhythmus, sonst Viertel für Töne und ein Takt je Akkord.
     public var score: Score? {
         if let song { return song.score() }
+        if let singAlong { return singAlong.score }
         guard case .practice(let steps) = exercise else { return nil }
         if let beats { return Score(steps, beats: beats) }
         switch id {

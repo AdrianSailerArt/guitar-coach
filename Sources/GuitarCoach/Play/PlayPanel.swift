@@ -17,14 +17,26 @@ struct PlayPanel: View {
             .padding(.leading, 36)
             .padding(.trailing, 28)
             if showsLane, let score = model.score {
-                NoteLane(score: score, results: model.play?.results ?? [], index: model.play?.index ?? 0,
-                         lastHit: model.play?.lastHit, beat: model.play?.beat ?? { _ in -1 })
-                    .frame(minHeight: 130, maxHeight: 260)
+                if let song = lesson.singAlong {
+                    SongSheet(song: song, results: model.play?.results ?? [], index: model.play?.index ?? 0, beat: songBeat)
+                        .frame(minHeight: 200, maxHeight: 340)
+                } else {
+                    NoteLane(score: score, results: model.play?.results ?? [], index: model.play?.index ?? 0,
+                             lastHit: model.play?.lastHit, beat: model.play?.beat ?? { _ in -1 })
+                        .frame(minHeight: 130, maxHeight: 260)
+                }
                 controls.padding(.horizontal, 36).frame(height: 44)
             }
         }
         .padding(.top, 8)
         .padding(.bottom, 10)
+    }
+
+    /// Das Liedblatt folgt dem Spielen oder der vorgespielten Melodie.
+    private var songBeat: (Double) -> Double {
+        if let play = model.play { return play.beat }
+        if let melody = model.melody { return { ($0 - melody.start) * melody.tempo / 60 } }
+        return { _ in -1 }
     }
 
     private var showsLane: Bool { model.calibration == nil && model.play?.isFinished != true }
@@ -43,8 +55,12 @@ struct PlayPanel: View {
                         PlayFeedbackView(play: play)
                     }
                     TechniqueNotice(hint: play.hint)
+                } else if model.playbackFailed {
+                    Notice(tone: .danger, text: tr("Vorspielen klappt nicht. Prüfe die Tonausgabe des Mac.", "Playback isn’t working. Check your Mac’s sound output."))
                 } else if model.latency == nil {
                     Notice(tone: .warning, text: tr("Miss dein Mikrofon einmal ein, damit „zu früh“ und „zu spät“ stimmen.", "Calibrate your microphone once so that “early” and “late” are accurate."))
+                } else if lesson.singAlong != nil {
+                    Text(tr("Schlage an, wenn die Linie einen Akkordnamen erreicht, und sing oder summe dazu. Das Lied läuft immer weiter.", "Strum when the line reaches a chord name, and sing or hum along. The song never stops to wait.")).font(.lead).foregroundStyle(Color.fgMuted)
                 } else {
                     Text(tr("Schlage an, wenn der Ring voll ist und die Note die weiße Linie berührt.", "Play when the ring is full and the note touches the white line.")).font(.lead).foregroundStyle(Color.fgMuted)
                 }
@@ -58,7 +74,7 @@ struct PlayPanel: View {
                 BeatPulse { play.score.count(at: play.beat(at: $0)) }.padding(.trailing, 16)
                 UiButton(title: tr("Stopp", "Stop"), icon: "stop.fill") { model.stopPlaying() }
                 UiButton(title: tr("Von vorn", "Start over"), icon: "arrow.counterclockwise", kind: .quiet) { model.startPlaying() }
-                UiButton(title: tr("Überspringen", "Skip"), icon: "forward.fill", kind: .quiet) { model.skipPlayStep() }
+                if !play.isSteady { UiButton(title: tr("Überspringen", "Skip"), icon: "forward.fill", kind: .quiet) { model.skipPlayStep() } }
             }
         } else {
             HStack(spacing: 10) {
@@ -73,6 +89,13 @@ struct PlayPanel: View {
                     TempoStepper()
                 }
                 .disabled(model.microphone != .listening)
+                if lesson.singAlong != nil {
+                    if model.isPlaying {
+                        UiButton(title: tr("Stopp", "Stop"), icon: "stop.fill") { model.stopExample() }
+                    } else {
+                        UiButton(title: tr("Melodie anhören", "Hear the melody"), icon: "speaker.wave.2") { model.playMelody() }
+                    }
+                }
                 // Abschnitt und Griffe gehen auch ohne Mikrofon.
                 SectionMenu().padding(.leading, 12)
             }
@@ -85,7 +108,7 @@ private struct TempoStepper: View {
 
     var body: some View {
         @Bindable var model = model
-        Stepper(value: $model.tempo, in: model.lesson?.song == nil ? 40...100 : Song.tempoRange, step: 5) {
+        Stepper(value: $model.tempo, in: model.lesson?.song == nil && model.lesson?.singAlong == nil ? 40...100 : Song.tempoRange, step: 5) {
             Text("Tempo \(Int(model.tempo))").monospacedDigit().font(.bodyText).foregroundStyle(Color.fg)
         }
         .accessibilityValue(tr("\(Int(model.tempo)) Schläge pro Minute", "\(Int(model.tempo)) beats per minute"))
@@ -109,7 +132,7 @@ private struct PlayFeedbackView: View {
     private var isCorrection: Bool {
         switch play.feedback {
         case .wrongNote, .weakChord: true
-        case .none, .hit: false
+        case .none, .hit, .missed: false
         }
     }
 
@@ -128,6 +151,8 @@ private struct PlayFeedbackView: View {
         case .wrongNote(let played, let target):
             Notice(tone: .danger, text: played % 12 == target % 12
                 ? tr("Richtiger Ton, aber falsche Oktave", "Right note, wrong octave") : tr("Das war \(Note.name(played)), gesucht ist \(Note.name(target))", "That was \(Note.name(played)), looking for \(Note.name(target))"), font: .feedback)
+        case .missed:
+            Notice(tone: .warning, text: tr("Keinen Schlag gehört, spiel einfach weiter", "Didn’t hear a strum, just keep going"), font: .feedback)
         case .weakChord(let missing):
             Notice(tone: .danger, text: missing.isEmpty
                 ? tr("Akkord noch nicht sauber", "Chord not clean yet") : tr("Kaum zu hören", "Barely audible") + ": \(missing.map(Note.name).joined(separator: ", "))", font: .feedback)
@@ -153,7 +178,7 @@ private struct PlayResult: View {
                 TimingBand(results: results.compactMap { $0 }).frame(maxWidth: 620).frame(height: 62)
                 Text(tendency(summary)).font(.lead).foregroundStyle(Color.fg)
             }
-            Text(tr("\(summary.early) zu früh, \(summary.late) zu spät", "\(summary.early) early, \(summary.late) late") + (summary.skipped > 0 ? tr(", \(summary.skipped) übersprungen", ", \(summary.skipped) skipped") : "")
+            Text(tr("\(summary.early) zu früh, \(summary.late) zu spät", "\(summary.early) early, \(summary.late) late") + (summary.skipped > 0 ? missed(summary.skipped) : "")
                 + (hintCount > 0 ? tr(", \(hintCount) \(hintCount == 1 ? "Hinweis" : "Hinweise") zur Technik", ", \(hintCount) technique \(hintCount == 1 ? "hint" : "hints")") : ""))
                 .font(.bodyText).foregroundStyle(Color.fgMuted)
             HStack(spacing: 10) {
@@ -165,6 +190,10 @@ private struct PlayResult: View {
                 TempoStepper()
             }
         }
+    }
+
+    private func missed(_ count: Int) -> String {
+        model.play?.isSteady == true ? tr(", \(count) nicht gehört", ", \(count) not heard") : tr(", \(count) übersprungen", ", \(count) skipped")
     }
 
     private func tendency(_ summary: PlaySummary) -> String {

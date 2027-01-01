@@ -50,7 +50,7 @@ struct PracticeView: View {
                 UiButton(title: tr("Stopp", "Stop"), icon: "stop.fill") { model.stopExample() }
             } else {
                 UiButton(title: tr("Vorspielen", "Listen"), icon: "play.fill") { model.playExample(all: false) }
-                UiButton(title: lesson.song == nil ? tr("Ganze Übung", "Whole exercise") : tr("Alles vorspielen", "Listen to all"), icon: "play.square.stack", kind: .quiet) { model.playExample(all: true) }
+                UiButton(title: lesson.singAlong != nil ? tr("Melodie anhören", "Hear the melody") : lesson.song == nil ? tr("Ganze Übung", "Whole exercise") : tr("Alles vorspielen", "Listen to all"), icon: "play.square.stack", kind: .quiet) { model.playExample(all: true) }
             }
             if session.isDrilling { UiButton(title: tr("Ganzer Griff", "Whole chord"), icon: "arrow.uturn.backward", kind: .quiet) { model.stopDrill() } }
             UiButton(title: tr("Überspringen", "Skip"), icon: "forward.fill", kind: .quiet) { model.skipStep() }
@@ -98,14 +98,33 @@ struct LessonFinished: View {
                 }
             }
             GoalNotice()
+            if skipped == 0 { SongHint(songs: model.newSongs(after: lesson)) }
             HStack(spacing: 10) {
                 if let next = model.following(lesson) {
                     UiButton(title: tr("Weiter: \(next.title)", "Next: \(next.title)"), icon: "arrow.right", kind: .primary) { model.open(.lesson(next.id)) }
                 }
                 if lesson.hasExercise {
-                    UiButton(title: tr("Jetzt im Takt spielen", "Now play in time"), icon: "metronome") { model.mode = .play }
+                    UiButton(title: lesson.singAlong == nil ? tr("Jetzt im Takt spielen", "Now play in time") : tr("Jetzt mitsingen", "Now sing along"), icon: lesson.singAlong == nil ? "metronome" : "music.mic") { model.mode = .play }
                 }
                 UiButton(title: tr("Noch einmal", "Again"), icon: "arrow.counterclockwise", kind: .quiet) { model.restart() }
+            }
+        }
+    }
+}
+
+/// Zeigt Lieder, für die nach dieser Lektion alle Griffe da sind.
+private struct SongHint: View {
+    @Environment(AppModel.self) private var model
+    let songs: [Lesson]
+
+    var body: some View {
+        if !songs.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Label(songs.count == 1 ? tr("Dieses Lied kannst du jetzt", "You can play this song now") : tr("Diese Lieder kannst du jetzt", "You can play these songs now"), systemImage: "music.mic")
+                    .font(.heading).foregroundStyle(Color.fg)
+                HStack(spacing: 10) {
+                    ForEach(songs) { song in UiButton(title: song.title, icon: "music.note") { model.sing(song) } }
+                }
             }
         }
     }

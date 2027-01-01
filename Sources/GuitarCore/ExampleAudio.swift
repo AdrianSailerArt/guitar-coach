@@ -3,10 +3,9 @@ import Foundation
 /// Rechnet Übungsschritte in Klang um, zum Vorspielen und für Tests.
 public enum ExampleAudio {
     /// Im echten Rhythmus. Jeder Klang endet kurz nach dem nächsten Anschlag, gebundene Töne teilen sich einen.
-    public static func render(_ steps: [TimedStep], tempo: Double, sampleRate: Double) -> [Float] {
+    public static func render(_ steps: [TimedStep], tempo: Double, sampleRate: Double, tail: Double = 1.5) -> [Float] {
         guard let first = steps.first, let last = steps.last else { return [] }
         let seconds = 60 / tempo
-        let tail = 1.5
         var audio = [Float](repeating: 0, count: Int(((last.start - first.start) * seconds + tail) * sampleRate))
         var index = 0
         while index < steps.count {
@@ -26,6 +25,18 @@ public enum ExampleAudio {
             }
             index = end
         }
+        return audio
+    }
+
+    /// Die Melodie im Vordergrund, darunter die Akkorde.
+    public static func render(_ song: SingAlong, tempo: Double, sampleRate: Double) -> [Float] {
+        // Der Schlusston darf ausklingen.
+        let melody = render(song.melody, tempo: tempo, sampleRate: sampleRate, tail: (song.melody.last?.beats ?? 0) * 60 / tempo + 0.5)
+        let chords = render(song.score.steps, tempo: tempo, sampleRate: sampleRate)
+        // Bei einem Auftakt setzen die Akkorde später ein.
+        let offset = Int((song.score.steps.first?.start ?? 0) * 60 / tempo * sampleRate)
+        var audio = melody + [Float](repeating: 0, count: max(0, chords.count + offset - melody.count))
+        for (index, sample) in chords.enumerated() { audio[index + offset] += sample * 0.45 }
         return audio
     }
 

@@ -16,6 +16,10 @@ final class ExamplePlayer {
         ExampleAudio.render(steps, tempo: tempo, sampleRate: sampleRate)
     }
 
+    static func render(_ song: SingAlong, tempo: Double) -> [Float] {
+        ExampleAudio.render(song, tempo: tempo, sampleRate: sampleRate)
+    }
+
     /// Dauer in Sekunden, oder nil, wenn die Ausgabe nicht startet.
     func play(_ audio: [Float]) -> Double? {
         guard !audio.isEmpty, let format = AVAudioFormat(standardFormatWithSampleRate: Self.sampleRate, channels: 1),

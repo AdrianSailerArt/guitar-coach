@@ -39,6 +39,7 @@ Never played guitar before? The app starts with how to sit and takes you to your
 ### Lessons and songs
 
 - **Course in six levels after the basics:** from open strings through open chords, barre and blues to jazz progressions and scales across the whole neck.
+- **Songbook:** ten old songs from “Frère Jacques” to “Silent Night” with chords and melody. The song keeps going while you strum in time and sing or hum along. After matching lessons, the app tells you which song you can play now.
 - **Techniques:** twelve lessons on strumming patterns, hammer-ons, pull-offs, slides, bends and palm muting.
 - **Rock and metal:** original riffs and exercises, public-domain pieces such as “House of the Rising Sun” and “Für Elise”, and four metal songs written for the app.
 - **Your own songs:** import tab files from Guitar Pro 7 and 8 or as MusicXML.
@@ -144,6 +145,7 @@ open "dist/Guitar Coach.app"
 ### Project structure
 
 - `Sources/GuitarCore`: music logic, detection, import and course content (`Course.swift`). No interface or microphone, so it can be tested.
+- `Sources/GuitarCore/Songs/SongBook.swift`: songs with melody and chords. Lyrics go into `Lyrics.swift`, which is still empty.
 - `Sources/GuitarCoach`: the app. Colours and font sizes are in `Theme.swift`.
 - `Sources/GuitarCore/Language.swift`: language switching. German and English texts sit side by side: `tr("…", "…")` in views, `Localized("…", "…")` in lessons and songs.
 - `Tests/GuitarCoreTests`: tests with synthetic sounds. Real guitars and microphones may behave differently.

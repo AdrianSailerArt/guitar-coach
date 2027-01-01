@@ -39,6 +39,7 @@ Du hast noch nie Gitarre gespielt? Die App fängt bei der Haltung an und bringt 
 ### Lektionen und Songs
 
 - **Kurs in sechs Stufen nach den Grundlagen:** von den leeren Saiten über offene Akkorde, Barré und Blues bis zu Jazzverbindungen und Tonleitern über den ganzen Hals.
+- **Liederbuch:** zehn alte Lieder von „Bruder Jakob“ bis „Stille Nacht“ mit Akkorden und Melodie. Das Lied läuft durch, du schlägst im Takt an und singst oder summst dazu. Nach passenden Lektionen sagt dir die App, welches Lied du jetzt kannst.
 - **Techniken:** zwölf Lektionen zu Schlagmustern, Hammer-on, Pull-off, Slide, Bending und Palm Mute.
 - **Rock und Metal:** eigene Riffs und Übungen, gemeinfreie Stücke wie „House of the Rising Sun“ und „Für Elise“ sowie vier eigens geschriebene Metal-Songs.
 - **Eigene Songs:** Tab-Dateien aus Guitar Pro 7 und 8 oder als MusicXML importieren.
@@ -144,6 +145,7 @@ open "dist/Guitar Coach.app"
 ### Aufbau
 
 - `Sources/GuitarCore`: Musiklogik, Erkennung, Import und Kursinhalte (`Course.swift`). Ohne Oberfläche und Mikrofon, dadurch testbar.
+- `Sources/GuitarCore/Songs/SongBook.swift`: Lieder mit Melodie und Akkorden. Texte trägst du in `Lyrics.swift` ein, noch ist dort keiner hinterlegt.
 - `Sources/GuitarCoach`: die App. Farben und Schriftgrößen stehen in `Theme.swift`.
 - `Sources/GuitarCore/Language.swift`: Sprachumschaltung. Texte stehen auf Deutsch und Englisch nebeneinander: `tr("…", "…")` in Ansichten, `Localized("…", "…")` in Lektionen und Songs.
 - `Tests/GuitarCoreTests`: Tests mit synthetischen Klängen. Echte Gitarren und Mikrofone können sich anders verhalten.
