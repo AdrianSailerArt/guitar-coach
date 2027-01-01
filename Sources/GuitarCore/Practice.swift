@@ -77,7 +77,11 @@ public enum PracticeFeedback: Equatable, Sendable {
     /// Schlag gehört, Akkord nicht geprüft.
     case strummed
     case wrongNote(played: Int, target: Int)
-    case weakChord(missing: [Int])
+    case weakChord(ChordMistake)
+    /// Angeschlagen, aber kein Ton zu erkennen.
+    case deadString(NoteStep)
+    /// Alle Saiten einzeln geschafft, jetzt wieder der ganze Griff.
+    case drilled
 }
 
 public struct PracticeSession: Sendable {
@@ -91,6 +95,16 @@ public struct PracticeSession: Sendable {
     private var gate = NoteGate()
     private var chordFrames = 0
     private var weakFrames = 0
+    /// Klang seit dem Anschlag, gemittelt ist er verlässlicher als ein einzelner Moment.
+    private var weakNotes: [Double] = []
+    private var isStruck = false
+    /// Angeschlagene und nicht erkannte Versuche beim aktuellen Akkord.
+    private var failedStrums = 0
+    /// Saite für Saite: die Töne des Griffs, leer = ganzer Griff.
+    private var drill: [NoteStep] = []
+    private var drillIndex = 0
+    /// Auswertungen ohne Ton seit dem letzten Anschlag, nil = kein Anschlag offen.
+    private var silentFrames: Int?
     /// Ein ausklingender Akkord darf nicht gleich als der nächste zählen.
     private var needsStrike = false
     /// Schläge seit Beginn des Schritts.
@@ -102,7 +116,54 @@ public struct PracticeSession: Sendable {
 
     public init(steps: [PracticeStep]) { self.steps = steps }
 
-    public var current: PracticeStep? { index < steps.count ? steps[index] : nil }
+    /// Was jetzt zu spielen ist, beim Spielen Saite für Saite der einzelne Ton.
+    public var current: PracticeStep? {
+        if isDrilling { return .note(drill[drillIndex]) }
+        return index < steps.count ? steps[index] : nil
+    }
+
+    /// Alles nach dem aktuellen Ton. Nach der letzten Saite folgt wieder der ganze Griff.
+    public var upcoming: [PracticeStep] {
+        isDrilling ? drill.dropFirst(drillIndex + 1).map { .note($0) } + steps[index...] : Array(steps.dropFirst(index + 1))
+    }
+
+    public var isDrilling: Bool { !drill.isEmpty }
+    /// Nach drei Versuchen hilft es mehr, den Griff zu zerlegen, als weiter zu schlagen.
+    public var suggestsDrill: Bool { !isDrilling && failedStrums >= 3 && (current?.positions.count ?? 0) > 1 }
+
+    public mutating func startDrill() {
+        guard !isDrilling, let chord = current?.chord else { return }
+        drill = chord.picked
+        drillIndex = 0
+        // Der letzte Schlag klingt noch.
+        waitForStrike(.waiting)
+    }
+
+    public mutating func stopDrill() {
+        guard isDrilling else { return }
+        endDrill(.waiting)
+    }
+
+    private mutating func endDrill(_ feedback: PracticeFeedback) {
+        drill = []
+        waitForStrike(feedback)
+    }
+
+    private mutating func waitForStrike(_ feedback: PracticeFeedback) {
+        needsStrike = true
+        strikes = 0
+        failedStrums = 0
+        silentFrames = nil
+        forgetStrum()
+        self.feedback = feedback
+    }
+
+    private mutating func forgetStrum() {
+        chordFrames = 0
+        weakFrames = 0
+        weakNotes = []
+    }
+
     public var isFinished: Bool { index >= steps.count }
 
     public mutating func feed(_ frame: AnalysisFrame) {
@@ -124,6 +185,12 @@ public struct PracticeSession: Sendable {
     }
 
     private mutating func accept(_ feedback: PracticeFeedback, at time: Double) {
+        silentFrames = nil
+        if isDrilling {
+            drillIndex += 1
+            if drillIndex < drill.count { self.feedback = feedback } else { endDrill(.drilled) }
+            return
+        }
         if let current { watch.accepted(current, at: time) }
         advance(feedback)
     }
@@ -151,6 +218,15 @@ public struct PracticeSession: Sendable {
             gate = NoteGate()
         }
         let target = note.midi
+        // Techniken dämpfen oder binden absichtlich, dort ist Stille kein Fehler.
+        if frame.pitch != nil {
+            silentFrames = nil
+        } else if !frame.onsets.isEmpty, note.technique == nil {
+            silentFrames = 0
+        } else if let frames = silentFrames {
+            silentFrames = frames + 1
+            if frames + 1 == 12 { feedback = .deadString(note) }
+        }
         // Gedämpfte Töne sind schnell verklungen.
         guard let played = gate.feed(frame, stable: note.technique == .palmMute ? 2 : 3) else { return }
         if played == target {
@@ -166,19 +242,27 @@ public struct PracticeSession: Sendable {
     }
 
     private mutating func feedChord(_ frame: AnalysisFrame, target: ChordShape) {
-        if !frame.onsets.isEmpty { needsStrike = false }
-        guard !needsStrike, let notes = frame.notes else {
-            chordFrames = 0
-            weakFrames = 0
-            return
+        if !frame.onsets.isEmpty {
+            needsStrike = false
+            isStruck = true
+            // Ein neuer Versuch wird neu beurteilt.
+            if weakFrames >= 14 { forgetStrum() }
         }
+        guard !needsStrike, let notes = frame.notes else { return forgetStrum() }
         let match = ChordMatcher.match(notes, target: target)
         chordFrames = match.isMatch ? chordFrames + 1 : 0
         weakFrames = match.isMatch ? 0 : weakFrames + 1
+        // Am Anfang steckt noch der vorige Klang im Fenster.
+        if weakFrames == 0 { weakNotes = [] } else if (7...14).contains(weakFrames) {
+            weakNotes = weakNotes.isEmpty ? notes : zip(weakNotes, notes).map(+)
+        }
         if chordFrames >= 4 {
             accept(.correct(target.name), at: frame.time)
-        } else if weakFrames >= 14 {
-            feedback = .weakChord(missing: match.missing)
+        } else if weakFrames == 14 {
+            let missing = ChordMatcher.match(weakNotes, target: target).missing
+            feedback = .weakChord(ChordMistake(notes: weakNotes, target: target, missing: missing))
+            if isStruck { failedStrums += 1 }
+            isStruck = false
             noteMistake()
         }
     }
@@ -189,6 +273,10 @@ public struct PracticeSession: Sendable {
     }
 
     private mutating func advance(_ feedback: PracticeFeedback) {
+        drill = []
+        silentFrames = nil
+        failedStrums = 0
+        isStruck = false
         let next = index + 1 < steps.count ? steps[index + 1] : nil
         if case .note(let note)? = current, note.isBend {
             // Beim Loslassen klingt der Ausgangston noch einmal an.
@@ -203,8 +291,7 @@ public struct PracticeSession: Sendable {
         index += 1
         hasMistake = false
         strikes = 0
-        chordFrames = 0
-        weakFrames = 0
+        forgetStrum()
         self.feedback = feedback
     }
 }

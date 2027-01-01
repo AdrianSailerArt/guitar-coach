@@ -49,6 +49,7 @@ Never played guitar before? The app starts with how to sit and takes you to your
 ### Practice and play
 
 - **Practice** waits for the right note or chord. The chord diagram, hand and fretboard show which finger goes where.
+- **Help with mistakes:** names the string, fret and finger, such as “The D string rings open”. If a chord fails three times, you can check it string by string.
 - **Play** shows a note highway and rates your rhythm too.
 - **Tuner:** shows for each string whether to tighten or loosen it.
 - **For left-handers:** fretboard, chord diagrams and drawings can be mirrored.

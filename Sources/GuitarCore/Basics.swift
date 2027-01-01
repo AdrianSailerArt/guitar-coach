@@ -24,10 +24,7 @@ enum BasicLessons {
 
     /// Jeden Ton eines Griffs einzeln, das Griffbild bleibt dabei stehen.
     private static func toneByTone(_ ids: [String]) -> Exercise {
-        .practice(ids.flatMap { id -> [PracticeStep] in
-            let chord = Chords.shape(id)
-            return chord.positions.map { .note(NoteStep($0, finger: chord.fingers[$0.string], heldChord: chord)) }
-        })
+        .practice(ids.flatMap { Chords.shape($0).picked }.map { .note($0) })
     }
 
     static let level = Level(id: 0, title: Localized("Grundlagen", "Basics"), lessons: [

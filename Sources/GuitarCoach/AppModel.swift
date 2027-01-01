@@ -138,7 +138,7 @@ final class AppModel {
 
     var nextStep: PracticeStep? {
         if mode == .play { return (play ?? previewPlay).flatMap { $0.score.steps.dropFirst($0.index + 1).first?.step } }
-        return session.flatMap { $0.steps.dropFirst($0.index + 1).first }
+        return session?.upcoming.first
     }
 
     /// Zeigt vor dem Start den ersten Griff.
@@ -158,7 +158,7 @@ final class AppModel {
         if mode == .play {
             return (play ?? previewPlay).map { play in play.score.steps.dropFirst(play.index + 1).prefix(5).map(\.step.label) } ?? []
         }
-        return session.map { session in session.steps.dropFirst(session.index + 1).prefix(5).map(\.label) } ?? []
+        return session?.upcoming.prefix(5).map(\.label) ?? []
     }
 
     func open(_ page: Page) {
@@ -304,8 +304,22 @@ final class AppModel {
         storeIfFinished()
     }
 
+    /// Einen schwierigen Griff Saite für Saite prüfen und wieder zurück.
+    func startDrill() {
+        stopExample()
+        session?.startDrill()
+    }
+
+    func stopDrill() {
+        stopExample()
+        session?.stopDrill()
+    }
+
     func playExample(all: Bool) {
         guard let session, let score else { return }
+        if !all, session.isDrilling, let current = session.current {
+            return listen(to: [TimedStep(step: current, start: 0, beats: 2)], tempo: 60)
+        }
         // Gebundene Töne ergeben nur zusammen mit ihrem Anschlag Sinn.
         var start = session.index
         while start > 0, start < score.steps.count, score.steps[start].step.technique?.isBound == true { start -= 1 }

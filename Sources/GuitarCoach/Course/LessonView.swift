@@ -14,12 +14,16 @@ struct PracticeView: View {
                 LessonFinished(lesson: lesson, skipped: session.skipped)
                 SectionMenu()
             } else {
-                StepHero(label: session.current?.label ?? "", upcoming: model.upcomingLabels, instruction: session.current?.instruction) {
+                StepHero(label: session.current?.label ?? "", upcoming: model.upcomingLabels, instruction: instruction) {
                     if session.current?.isBend == true { BendMeter(cents: session.bendCents) } else { feedback }
                     TechniqueNotice(hint: session.hint)
+                    if session.suggestsDrill {
+                        UiButton(title: tr("Saite für Saite prüfen", "Check string by string"), icon: "list.number", kind: .primary) { model.startDrill() }
+                            .keyboardShortcut(.defaultAction)
+                    }
                 }
                 // Die Erklärung steht nur am Anfang da, danach gehört der Platz dem Spielen.
-                if session.index == 0 || showsText {
+                if (session.index == 0 && !session.isDrilling) || showsText {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(lesson.text).font(.lead).foregroundStyle(Color.fg)
                         Label(lesson.tip, systemImage: "lightbulb").font(.bodyText).foregroundStyle(Color.fgMuted)
@@ -36,6 +40,10 @@ struct PracticeView: View {
         .onChange(of: lesson.id) { showsText = false }
     }
 
+    private var instruction: String? {
+        session.isDrilling ? tr("Halte den Griff und zupfe die Saiten einzeln.", "Hold the chord and pluck the strings one by one.") : session.current?.instruction
+    }
+
     private var controls: some View {
         HStack(spacing: 4) {
             if model.isPlaying {
@@ -44,6 +52,7 @@ struct PracticeView: View {
                 UiButton(title: tr("Vorspielen", "Listen"), icon: "play.fill") { model.playExample(all: false) }
                 UiButton(title: lesson.song == nil ? tr("Ganze Übung", "Whole exercise") : tr("Alles vorspielen", "Listen to all"), icon: "play.square.stack", kind: .quiet) { model.playExample(all: true) }
             }
+            if session.isDrilling { UiButton(title: tr("Ganzer Griff", "Whole chord"), icon: "arrow.uturn.backward", kind: .quiet) { model.stopDrill() } }
             UiButton(title: tr("Überspringen", "Skip"), icon: "forward.fill", kind: .quiet) { model.skipStep() }
             UiButton(title: tr("Von vorn", "Start over"), icon: "arrow.counterclockwise", kind: .quiet) { model.restart() }
             if lesson.basics != nil { UiButton(title: tr("Zeichnung", "Drawing"), icon: "photo", kind: .quiet) { model.showBasics() } }
@@ -61,14 +70,14 @@ struct PracticeView: View {
             Notice(tone: .success, text: tr("\(name) stimmt", "\(name) is right"), font: .feedback)
         case .strummed:
             Notice(tone: .success, text: tr("Schlag gehört", "Heard your strum"), font: .feedback)
-        case .wrongNote(let played, let target):
-            Notice(tone: .warning, text: played % 12 == target % 12
-                ? tr("Richtiger Ton, aber falsche Oktave", "Right note, wrong octave")
-                : tr("Das war \(Note.name(played)), etwas \(played < target ? "höher" : "tiefer")", "That was \(Note.name(played)), go a bit \(played < target ? "higher" : "lower")"), font: .feedback)
-        case .weakChord(let missing):
-            Notice(tone: .warning, text: missing.isEmpty
-                ? tr("Noch nicht sauber, klingen Nachbarsaiten mit?", "Not clean yet. Are other strings ringing?")
-                : tr("Kaum zu hören", "Barely audible") + ": \(missing.map(Note.name).joined(separator: ", "))", font: .feedback)
+        case .drilled:
+            Notice(tone: .success, text: tr("Alle Saiten klingen. Jetzt der ganze Griff!", "All strings ring. Now the whole chord!"), font: .feedback)
+        case .wrongNote(let played, _):
+            if case .note(let note)? = session.current { TipNotice(tip: note.tip(played: played)) }
+        case .weakChord(let mistake):
+            TipNotice(tip: mistake.tip)
+        case .deadString(let note):
+            TipNotice(tip: ChordMistake.silent([note]).tip)
         }
     }
 }

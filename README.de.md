@@ -49,6 +49,7 @@ Du hast noch nie Gitarre gespielt? Die App fängt bei der Haltung an und bringt 
 ### Üben und Spielen
 
 - **Üben** wartet auf den richtigen Ton oder Akkord. Griffbild, Hand und Griffbrett zeigen, welcher Finger wohin gehört.
+- **Hilfe bei Fehlern:** nennt Saite, Bund und Finger, etwa „Die D-Saite klingt leer“. Klappt ein Griff dreimal nicht, prüfst du ihn Saite für Saite.
 - **Spielen** zeigt eine Notenbahn und bewertet auch deinen Rhythmus.
 - **Stimmgerät:** zeigt je Saite, ob du spannen oder lockern musst.
 - **Für Linkshänder:** Griffbrett, Griffbilder und Zeichnungen lassen sich spiegeln.
