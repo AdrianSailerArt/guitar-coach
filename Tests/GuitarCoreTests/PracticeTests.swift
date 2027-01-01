@@ -107,21 +107,44 @@ final class PracticeTests: XCTestCase {
             Course.levels.flatMap(\.lessons).filter { Course.isUnlocked($0, completed: done, entryLevel: entry) }.map(\.id)
         }
         XCTAssertTrue(Course.extras.flatMap(\.lessons).allSatisfy { Course.isUnlocked($0, completed: [], entryLevel: 1) })
-        XCTAssertEqual(open([], 1), ["1-tune"])
-        XCTAssertEqual(open(["1-tune"], 1), ["1-tune", "1-open"])
-        XCTAssertEqual(open([], 2), ["1-tune", "1-open", "1-fingers", "1-ode", "2-em-am"])
+        let basics = ["0-guitar", "0-posture", "0-pick", "0-frets", "0-diagram"]
+        XCTAssertEqual(open([], 0), ["0-guitar"])
+        XCTAssertEqual(open(Set(basics), 0), basics + ["1-tune"])
+        XCTAssertEqual(open([], 1), basics + ["1-tune"])
+        XCTAssertEqual(open(["1-tune"], 1), basics + ["1-tune", "1-open"])
+        XCTAssertEqual(open([], 2), basics + ["1-tune", "1-open", "1-fingers", "1-ode", "2-one-finger", "2-first-change", "2-augustin", "2-grow", "2-em-am"])
+    }
+
+    /// Wer schon weiter war, als die leichten Akkorde dazukamen, macht dort weiter und behält alles Offene.
+    func testAddedLessonsDoNotSendAnyoneBack() {
+        let levelOne = ["1-tune", "1-open", "1-fingers", "1-ode"]
+        let before = ["2-em-am", "2-e-a-d", "2-g-c", "2-progression", "3-c-major"]
+        for count in before.indices {
+            let done = Set(levelOne + before.prefix(count))
+            let current = Course.lessons.first { $0.id == before[count] }!
+            XCTAssertTrue(Course.isUnlocked(current, completed: done, entryLevel: 1), current.id)
+            guard count > 0, current.id != "2-progression" else { continue }
+            XCTAssertEqual(Course.next(completed: done, entryLevel: 1)?.id, current.id)
+        }
+        // Anfänger bekommen sie der Reihe nach, spätere Lektionen bleiben zu.
+        XCTAssertEqual(Course.next(completed: Set(levelOne), entryLevel: 1)?.id, "2-one-finger")
+        let late = Course.lessons.first { $0.id == "2-e-a-d" }!
+        XCTAssertFalse(Course.isUnlocked(late, completed: Set(levelOne), entryLevel: 1))
     }
 
     func testNextLesson() {
         let next = { (done: Set<String>, entry: Int) in Course.next(completed: done, entryLevel: entry) }
+        XCTAssertEqual(next([], 0)?.id, "0-guitar")
+        // In der Einführung ist schon gestimmt worden.
+        XCTAssertEqual(next(["0-guitar", "0-posture", "0-pick", "0-frets", "0-diagram", "1-tune"], 0)?.id, "1-open")
         XCTAssertEqual(next([], 1)?.id, "1-tune")
         XCTAssertEqual(next(["1-tune"], 1)?.id, "1-open")
         // Wer bei Stufe 2 einsteigt, macht dort weiter und holt Stufe 1 erst am Ende nach.
-        XCTAssertEqual(next([], 2)?.id, "2-em-am")
-        XCTAssertEqual(next(Set(Course.levels.dropFirst().flatMap(\.lessons).map(\.id)), 2)?.id, "1-tune")
+        XCTAssertEqual(next([], 2)?.id, "2-one-finger")
+        XCTAssertEqual(next(Set(Course.levels.filter { $0.id > 1 }.flatMap(\.lessons).map(\.id)), 2)?.id, "0-guitar")
         XCTAssertNil(next(Set(Course.lessons.map(\.id)), 1))
         // Der Vorschlag ist nie gesperrt.
-        for entry in 1...6 {
+        for entry in 0...6 {
             var done: Set<String> = []
             while let lesson = next(done, entry) {
                 XCTAssertTrue(Course.isUnlocked(lesson, completed: done, entryLevel: entry), lesson.id)

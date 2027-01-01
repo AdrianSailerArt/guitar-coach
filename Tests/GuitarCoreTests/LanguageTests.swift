@@ -5,7 +5,7 @@ final class LanguageTests: XCTestCase {
     override func tearDown() { Language.current = .de }
 
     private func texts(of lesson: Lesson) -> [String] {
-        var result = [lesson.title, lesson.goal, lesson.text, lesson.tip]
+        var result = [lesson.title, lesson.goal, lesson.text, lesson.tip] + (lesson.basics?.points ?? [])
         result += lesson.song?.sections.map(\.title) ?? []
         for item in lesson.score?.steps ?? [] {
             result += [item.step.label, item.step.instruction ?? "", Grip(item.step).spoken]

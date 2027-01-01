@@ -7,19 +7,27 @@ struct MicrophoneMenu: View {
 
     var body: some View {
         if model.microphone == .listening {
-            Menu {
-                Picker(tr("Mikrofon", "Microphone"), selection: Binding(get: { model.inputDevice ?? "" }, set: { model.selectInput($0) })) {
-                    ForEach(model.inputDevices) { Text($0.name).tag($0.id) }
-                }
-                .pickerStyle(.inline)
-            } label: {
-                Label(model.isPlaying ? tr("Mikrofon pausiert", "Microphone paused") : tr("Mikrofon", "Microphone"), systemImage: model.isPlaying ? "mic.slash" : "mic")
-                    .font(.label).foregroundStyle(Color.fgMuted)
-            }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
+            MicrophonePicker()
             LevelMeter()
         }
+    }
+}
+
+struct MicrophonePicker: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Menu {
+            Picker(tr("Mikrofon", "Microphone"), selection: Binding(get: { model.inputDevice ?? "" }, set: { model.selectInput($0) })) {
+                ForEach(model.inputDevices) { Text($0.name).tag($0.id) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label(model.isPlaying ? tr("Mikrofon pausiert", "Microphone paused") : tr("Mikrofon", "Microphone"), systemImage: model.isPlaying ? "mic.slash" : "mic")
+                .font(.label).foregroundStyle(Color.fgMuted)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
     }
 }
 
@@ -60,15 +68,16 @@ struct MicrophoneProblem: View {
 }
 
 /// Eigene View, damit der schnelle Pegel nicht das Mikrofonmenü neu zeichnet.
-private struct LevelMeter: View {
+struct LevelMeter: View {
     @Environment(AppModel.self) private var model
+    var size = CGSize(width: 70, height: 5)
 
     var body: some View {
         // Logarithmisch: -60 dB bis 0 dB.
         let amount = max(0, min(1, (20 * log10(max(model.level, 0.000_1)) + 60) / 60))
         Capsule().fill(Color.line)
-            .frame(width: 70, height: 5)
-            .overlay(alignment: .leading) { Capsule().fill(Color.success).frame(width: 70 * amount) }
+            .frame(width: size.width, height: size.height)
+            .overlay(alignment: .leading) { Capsule().fill(Color.success).frame(width: size.width * amount) }
             .accessibilityHidden(true)
     }
 }

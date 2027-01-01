@@ -38,7 +38,7 @@ final class TechniqueTests: XCTestCase {
             XCTAssertTrue(Course.isUnlocked(lesson, completed: [], entryLevel: 1), lesson.id)
             XCTAssertEqual(try XCTUnwrap(lesson.score).length.truncatingRemainder(dividingBy: 4), 0, lesson.id)
         }
-        XCTAssertEqual(Course.levels.flatMap(\.lessons).count, 25)
+        XCTAssertEqual(Course.levels.flatMap(\.lessons).count, 35)
     }
 
     private func checkInTime(_ tempo: Double, file: StaticString = #filePath, line: UInt = #line) throws {

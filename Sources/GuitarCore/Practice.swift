@@ -84,6 +84,9 @@ public struct PracticeSession: Sendable {
     public let steps: [PracticeStep]
     public private(set) var index = 0
     public private(set) var skipped = 0
+    /// Schritte, bei denen mindestens einmal etwas falsch klang.
+    public private(set) var mistakes = 0
+    private var hasMistake = false
     public private(set) var feedback = PracticeFeedback.waiting
     private var gate = NoteGate()
     private var chordFrames = 0
@@ -154,6 +157,7 @@ public struct PracticeSession: Sendable {
             accept(.correct(Note.name(target)), at: frame.time)
         } else if !note.passes(played, from: previousMidi) {
             feedback = .wrongNote(played: played, target: target)
+            noteMistake()
         }
     }
 
@@ -175,7 +179,13 @@ public struct PracticeSession: Sendable {
             accept(.correct(target.name), at: frame.time)
         } else if weakFrames >= 14 {
             feedback = .weakChord(missing: match.missing)
+            noteMistake()
         }
+    }
+
+    private mutating func noteMistake() {
+        if !hasMistake { mistakes += 1 }
+        hasMistake = true
     }
 
     private mutating func advance(_ feedback: PracticeFeedback) {
@@ -191,6 +201,7 @@ public struct PracticeSession: Sendable {
             needsStrike = false
         }
         index += 1
+        hasMistake = false
         strikes = 0
         chordFrames = 0
         weakFrames = 0
@@ -214,6 +225,13 @@ public struct TunerState: Sendable {
 
     public var verdict: Verdict? {
         cents.map { abs($0) <= 5 ? .inTune : ($0 < 0 ? .tooLow : .tooHigh) }
+    }
+
+    /// Andere Saite, nach der es klingt, obwohl eine feste gewählt ist. Wer dann weiter spannt, riskiert einen Riss.
+    public var soundsLike: Int? {
+        guard let lockedString, let frequency, let cents, abs(cents) > 150 else { return nil }
+        let pitch = Pitch(frequency: frequency, clarity: 1)
+        return Guitar.openStrings.indices.first { $0 != lockedString && abs(pitch.cents(to: Guitar.openStrings[$0])) <= 60 }
     }
 
     public mutating func feed(_ frame: AnalysisFrame) {

@@ -3,6 +3,8 @@ import Foundation
 public enum Exercise: Sendable {
     case tuning
     case practice([PracticeStep])
+    /// Nur ansehen und bestätigen.
+    case reading
 }
 
 public struct Lesson: Identifiable, Sendable {
@@ -13,16 +15,21 @@ public struct Lesson: Identifiable, Sendable {
     public var song: Song? = nil
     /// Notenlängen in Schlägen. Ohne Angabe gilt der Rhythmus aus `score`.
     public var beats: [Double]? = nil
+    /// Erklärseite vor der Übung.
+    public var basics: Basics? = nil
 
-    init(id: String, title: Localized, goal: Localized, text: Localized, tip: Localized, exercise: Exercise, song: Song? = nil, beats: [Double]? = nil) {
+    init(id: String, title: Localized, goal: Localized, text: Localized, tip: Localized, exercise: Exercise, song: Song? = nil, beats: [Double]? = nil, basics: Basics? = nil) {
         self.id = id
         words = (title, goal, text, tip)
         self.exercise = exercise
         self.song = song
         self.beats = beats
+        self.basics = basics
     }
 
     public var title: String { words.title.text }
+    /// Hat Töne oder Akkorde zum Spielen.
+    public var hasExercise: Bool { if case .practice = exercise { true } else { false } }
     public var goal: String { words.goal.text }
     public var text: String { words.text.text }
     public var tip: String { words.tip.text }
@@ -75,6 +82,7 @@ private func upAndDown(_ scale: [FretPosition]) -> Exercise { notes(scale + scal
 
 public enum Course {
     public static let levels: [Level] = [
+        BasicLessons.level,
         Level(id: 1, title: Localized("Erste Töne", "First notes"), lessons: [
             Lesson(id: "1-tune", title: Localized("Gitarre stimmen", "Tune your guitar"), goal: Localized("Alle sechs Saiten sind richtig gestimmt.", "All six strings are in tune."),
                    text: Localized("Schlage eine Saite einzeln an und drehe langsam am Wirbel, bis die Anzeige in der Mitte steht. Beginne mit der tiefen E-Saite.",
@@ -103,6 +111,30 @@ public enum Course {
                                      64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 62, 60, 60])),
         ]),
         Level(id: 2, title: Localized("Offene Akkorde", "Open chords"), lessons: [
+            Lesson(id: "2-one-finger", title: Localized("Akkorde mit einem Finger", "One-finger chords"), goal: Localized("Drei Akkorde, je ein Finger.", "Three chords, one finger each."),
+                   text: Localized("Ein Akkord sind mehrere Töne zugleich. Die Zahl auf dem Griffbrett zeigt den Finger, ein × heißt: Saite nicht anschlagen. Streiche nur über die Saiten ohne ×.",
+                                   "A chord is several notes at once. The number on the fretboard shows which finger to use, an × means: don’t play this string. Only strum the strings without an ×."),
+                   tip: Localized("Stelle den Finger steil auf die Spitze, damit er die Nachbarsaite nicht berührt.",
+                                  "Stand your finger up on its tip so that it doesn’t touch the string next to it."),
+                   exercise: chords("C-3 C-3 C-3 G7-1 G7-1 G7-1 Em-4 Em-4 Em-4")),
+            Lesson(id: "2-first-change", title: Localized("Der erste Wechsel", "Your first change"), goal: Localized("Zwischen C und G7 wechseln.", "Change between C and G7."),
+                   text: Localized("Der Zeigefinger bleibt im 1. Bund und wandert nur eine Saite weiter: bei C liegt er auf der H-Saite, bei G7 auf der hohen E-Saite.",
+                                   "Your index finger stays on fret 1 and only moves over by one string: on the B string for C, on the high E string for G7."),
+                   tip: Localized("Lass dir Zeit, die App wartet. Hebe den Finger nur so weit, dass er die Saite gerade loslässt.",
+                                  "Take your time, the app waits. Lift your finger only just off the string."),
+                   exercise: chords("C-3 G7-1", rounds: 6)),
+            Lesson(id: "2-augustin", title: Localized("O du lieber Augustin", "Did You Ever See a Lassie?"), goal: Localized("Dein erstes Lied mit Akkorden.", "Your first song with chords."),
+                   text: Localized("Das alte Volkslied braucht nur C und G7. Schlage einmal je Takt an und singe dazu. Das „O“ kommt vor dem ersten Schlag.",
+                                   "This old folk song only needs C and G7. Strum once per bar and sing along. “Did you” comes before the first strum."),
+                   tip: Localized("Zähle „eins, zwei, drei“ und schlage auf die Eins. Im Modus „Spielen“ läuft der Takt mit.",
+                                  "Count “one, two, three” and strum on one. In “Play” mode the beat runs along with you."),
+                   exercise: chords("C-3 C-3 G7-1 C-3 C-3 C-3 G7-1 C-3 G7-1 C-3 G7-1 C-3 C-3 C-3 G7-1 C-3")),
+            Lesson(id: "2-grow", title: Localized("Vom kleinen zum vollen Griff", "From small to full chords"), goal: Localized("Em und C auf allen Saiten.", "Em and C in full."),
+                   text: Localized("Jeder Griff wächst um einen Finger. Die Finger, die schon liegen, bleiben liegen: bei Em der Ringfinger, bei C der Zeigefinger.",
+                                   "Each chord grows one finger at a time. The fingers already in place stay there: your ring finger for Em, your index finger for C."),
+                   tip: Localized("Klingt der volle Griff nicht, geh einen Schritt zurück und spiele wieder den kleinen.",
+                                  "If the full chord doesn’t ring, take a step back and play the small one again."),
+                   exercise: chords("Em-4 Em Em-4 Em C-3 C-4 C C-3 C-4 C")),
             Lesson(id: "2-em-am", title: Localized("Em und Am", "Em and Am"), goal: Localized("Zwei Mollakkorde sauber greifen.", "Fret two minor chords cleanly."),
                    text: Localized("Die Zahlen auf dem Griffbrett zeigen den Finger, ein × heißt: Saite nicht anschlagen. Schlage alle Saiten gemeinsam an.",
                                    "The numbers on the fretboard show which finger to use, an × means: don’t play this string. Strum all the strings together."),
@@ -121,6 +153,12 @@ public enum Course {
                    tip: Localized("Der Daumen liegt entspannt hinter dem Hals, etwa auf Höhe des Mittelfingers.",
                                   "Rest your thumb loosely behind the neck, roughly level with your middle finger."),
                    exercise: chords("G C", rounds: 4)),
+            Lesson(id: "2-changes", title: Localized("Schneller wechseln", "Faster changes"), goal: Localized("Finger liegen lassen oder gemeinsam verschieben.", "Keep fingers down or move them together."),
+                   text: Localized("Von Am zu C wandert nur der Ringfinger, die anderen bleiben liegen. Von E zu Am rückt die ganze Form eine Saite weiter.",
+                                   "From Am to C only your ring finger moves, the others stay put. From E to Am the whole shape moves over by one string."),
+                   tip: Localized("Übe erst ohne Anschlag: greifen, lösen, greifen. Dann mit Klang.",
+                                  "Practise without strumming first: press, release, press. Then add the sound."),
+                   exercise: chords("Am C Am C Am C Am C E Am E Am E Am E Am")),
             Lesson(id: "2-progression", title: Localized("Vier-Akkorde-Folge", "Four-chord progression"), goal: Localized("G, D, Em und C flüssig wechseln.", "Change smoothly between G, D, Em and C."),
                    text: Localized("Diese Folge steckt in unzähligen Popsongs. Wechsle erst, wenn der Akkord sauber klingt.",
                                    "This progression is in countless pop songs. Don’t change until the chord sounds clean."),
@@ -403,6 +441,9 @@ public enum Course {
 
     public static let lessons = (levels + extras).flatMap(\.lessons)
 
+    /// Die Einführung erledigt diese Lektion mit.
+    public static let tuning = lessons.first { $0.id == "1-tune" }!
+
     public static func lesson(after id: String) -> Lesson? {
         guard let index = lessons.firstIndex(where: { $0.id == id }), index + 1 < lessons.count else { return nil }
         return lessons[index + 1]
@@ -412,17 +453,32 @@ public enum Course {
     public static let importedID = 10
     public static func imported(_ songs: [Song]) -> Level { Level(id: importedID, title: Localized("Meine Songs", "My songs"), lessons: songs.map(\.lesson)) }
 
+    /// Nachträglich eingefügte Lektionen. Sie sperren nichts, was vorher schon offen war,
+    /// und niemand muss für sie zurück, der im Kapitel schon weiter ist.
+    private static let added: Set<String> = ["2-one-finger", "2-first-change", "2-augustin", "2-grow", "2-changes"]
+
+    /// Eine spätere Lektion derselben Stufe ist schon erledigt.
+    private static func isPassed(_ lesson: Lesson, completed: Set<String>) -> Bool {
+        guard let level = levels.first(where: { $0.lessons.contains { $0.id == lesson.id } }),
+              let index = level.lessons.firstIndex(where: { $0.id == lesson.id }) else { return false }
+        return level.lessons[(index + 1)...].contains { completed.contains($0.id) }
+    }
+
     /// Nächste unerledigte Lektion ab der Einstiegsstufe, danach übersprungene Stufen, zuletzt die freien Bereiche.
     public static func next(completed: Set<String>, entryLevel: Int) -> Lesson? {
         let ordered = levels.filter { $0.id >= entryLevel } + levels.filter { $0.id < entryLevel } + extras
-        return ordered.flatMap(\.lessons).first { !completed.contains($0.id) }
+        let open = ordered.flatMap(\.lessons).filter { !completed.contains($0.id) }
+        return open.first { !(added.contains($0.id) && isPassed($0, completed: completed)) } ?? open.first
     }
 
     /// Offen sind: alles bis zur ersten unerledigten Lektion, erledigte Lektionen und Stufen bis zum Einstieg.
     public static func isUnlocked(_ lesson: Lesson, completed: Set<String>, entryLevel: Int) -> Bool {
         if completed.contains(lesson.id) || extras.contains(where: { $0.lessons.contains { $0.id == lesson.id } }) { return true }
         guard let index = lessons.firstIndex(where: { $0.id == lesson.id }) else { return false }
+        if added.contains(lesson.id), isPassed(lesson, completed: completed) { return true }
         if index == 0 || completed.contains(lessons[index - 1].id) { return true }
+        let previous = lessons[index - 1]
+        if added.contains(previous.id), isUnlocked(previous, completed: completed, entryLevel: entryLevel) { return true }
         guard let level = levels.first(where: { $0.lessons.contains { $0.id == lesson.id } }) else { return false }
         return level.id < entryLevel || (level.id == entryLevel && level.lessons.first?.id == lesson.id)
     }

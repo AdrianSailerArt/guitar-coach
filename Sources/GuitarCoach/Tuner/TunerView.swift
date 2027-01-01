@@ -3,6 +3,8 @@ import SwiftUI
 
 struct TunerView: View {
     @Environment(AppModel.self) private var model
+    /// In der Einführung warnt das Stimmgerät, wenn eine andere Saite klingt als die gesuchte.
+    var noticesOtherStrings = false
 
     var body: some View {
         VStack(spacing: 14) {
@@ -16,6 +18,14 @@ struct TunerView: View {
     }
 
     @ViewBuilder private var advice: some View {
+        if noticesOtherStrings, let other = model.tuner.soundsLike, let wanted = model.tuner.lockedString {
+            Notice(tone: .warning, text: tr("Klingt nach Saite „\(Guitar.stringNames[other])“, gesucht ist „\(Guitar.stringNames[wanted])“", "Sounds like the \(Guitar.stringNames[other]) string, looking for \(Guitar.stringNames[wanted])"), font: .feedback)
+        } else {
+            verdict
+        }
+    }
+
+    @ViewBuilder private var verdict: some View {
         switch model.tuner.verdict {
         case .tooLow: Notice(tone: .warning, text: tr("Zu tief, Saite spannen", "Too low, tighten the string"), font: .feedback)
         case .tooHigh: Notice(tone: .warning, text: tr("Zu hoch, Saite lockern", "Too high, loosen the string"), font: .feedback)

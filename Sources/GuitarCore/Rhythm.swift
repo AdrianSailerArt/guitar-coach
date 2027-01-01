@@ -62,6 +62,8 @@ extension Lesson {
         case "1-ode":
             let phrase = [Double](repeating: 1, count: 12) + [1.5, 0.5, 2]
             return Score(steps, beats: phrase + phrase)
+        case "2-augustin":
+            return Score(steps, beats: steps.map { _ in 3 }, beatsPerBar: 3)
         case "3-jakob":
             let run = [0.5, 0.5, 0.5, 0.5, 1, 1]
             return Score(steps, beats: [Double](repeating: 1, count: 8) + [1, 1, 2, 1, 1, 2] + run + run + [1, 1, 2, 1, 1, 2])

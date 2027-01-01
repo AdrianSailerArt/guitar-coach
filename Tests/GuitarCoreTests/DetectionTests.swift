@@ -72,11 +72,24 @@ final class DetectionTests: XCTestCase {
         XCTAssertTrue(accepts(strum([53, 57, 60, 65]), Chords.shape("F")))
     }
 
+    /// Eine Saite zu viel ist am Anfang normal und bleibt derselbe Akkord.
+    func testFullChordCountsAsItsSmallShape() {
+        for (small, full) in [("C-3", "C"), ("C-4", "C"), ("G7-1", "G7"), ("Em-4", "Em")] {
+            XCTAssertTrue(accepts(strum(Chords.shape(full).midis), Chords.shape(small)), small)
+        }
+        XCTAssertFalse(accepts(strum(Chords.shape("G7-1").midis), Chords.shape("G7")))
+    }
+
+    /// Derselbe Akkord in einer anderen Lage oder mit weniger Saiten, etwa „G7 (3. Lage)“.
+    private func isSameChord(_ one: ChordShape, _ other: ChordShape) -> Bool {
+        one.name.split(separator: " ").first == other.name.split(separator: " ").first
+    }
+
     func testWrongChordsAreRejected() {
         var confusions: [String] = []
         for played in Chords.all {
             let audio = strum(played.midis)
-            for target in Chords.all where played.pitchClasses != target.pitchClasses && accepts(audio, target) {
+            for target in Chords.all where played.pitchClasses != target.pitchClasses && !isSameChord(played, target) && accepts(audio, target) {
                 confusions.append("\(played.id) als \(target.id)")
             }
         }

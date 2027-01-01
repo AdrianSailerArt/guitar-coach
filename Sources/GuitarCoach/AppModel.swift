@@ -12,7 +12,7 @@ enum LessonMode: Hashable { case practice, play }
 
 @MainActor @Observable
 final class AppModel {
-    var page: Page { didSet { if page != oldValue { section = nil; openPage() } } }
+    var page: Page { didSet { if page != oldValue { section = nil; isReading = lesson?.basics != nil; openPage() } } }
     var leftHanded: Bool { didSet { defaults.set(leftHanded, forKey: "leftHanded") } }
     /// Beobachtet wird `Language.current` selbst.
     var language: Language {
@@ -24,6 +24,16 @@ final class AppModel {
     }
     var tuner = TunerState()
     var isMenuOpen = false
+    /// Solange der Fortschritt offen ist, ruht die Übung.
+    private(set) var isShowingProgress = false
+    private(set) var log = PracticeLog()
+    var dailyGoal: Int { didSet { defaults.set(dailyGoal, forKey: "dailyGoal") } }
+    /// Läuft die Einführung, ist nur sie zu sehen.
+    private(set) var onboarding: Onboarding?
+    /// Antwort in der Einführung, gilt erst mit ihrem Abschluss.
+    var experience = Experience.new
+    /// Die Erklärseite der Lektion ist offen.
+    private(set) var isReading = false
     /// Übersicht aller Griffe des offenen Songs. Solange sie offen ist, ruht die Übung.
     private(set) var isShowingGrips = false
     /// Griff, der gerade aus der Übersicht vorgespielt wird.
@@ -55,6 +65,11 @@ final class AppModel {
     private(set) var completed: Set<String>
     private(set) var entryLevel: Int
 
+    @ObservationIgnored private var clock = PracticeClock()
+    /// Noch nicht gesicherte Übungszeit in Sekunden.
+    @ObservationIgnored private var unsaved = 0.0
+    /// Der Abschluss einer Runde zählt nur einmal.
+    @ObservationIgnored private var isRecorded = false
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private let input = Microphone()
     @ObservationIgnored private let player = ExamplePlayer()
@@ -66,14 +81,24 @@ final class AppModel {
         Language.current = UserDefaults.standard.string(forKey: "language").flatMap(Language.init) ?? .system
         let done = Set(UserDefaults.standard.stringArray(forKey: "completed") ?? [])
         completed = done
-        let entry = max(1, UserDefaults.standard.integer(forKey: "entryLevel"))
+        // Stufe 0 kam später dazu: Wer schon etwas erledigt hat, steigt weiter bei Stufe 1 ein.
+        let entry = UserDefaults.standard.object(forKey: "entryLevel") as? Int ?? (done.isEmpty ? 0 : 1)
+        UserDefaults.standard.set(entry, forKey: "entryLevel")
         entryLevel = entry
         let savedTempo = UserDefaults.standard.double(forKey: "tempo")
         tempo = savedTempo > 0 ? savedTempo : 60
+        let goal = UserDefaults.standard.integer(forKey: "dailyGoal")
+        dailyGoal = PracticeLog.goals.contains(goal) ? goal : 10
         latencies = UserDefaults.standard.dictionary(forKey: "latencies") as? [String: Double] ?? [:]
         leftHanded = UserDefaults.standard.bool(forKey: "leftHanded")
-        page = done.isEmpty ? .tuner : .lesson((Course.next(completed: done, entryLevel: entry) ?? Course.lessons[0]).id)
+        // Die Einführung stimmt selbst, danach geht es immer mit der nächsten Lektion weiter.
+        let isNew = Onboarding.isNeeded(wasShown: UserDefaults.standard.bool(forKey: "onboarded"), completed: done)
+        page = isNew ? .tuner : .lesson((Course.next(completed: done, entryLevel: entry) ?? Course.lessons[0]).id)
+        if let data = defaults.data(forKey: "practiceLog"), let saved = try? JSONDecoder().decode(PracticeLog.self, from: data) { log = saved }
+        if isNew { onboarding = Onboarding(isFirstRun: true) }
+        experience = Experience(entryLevel: entry)
         showImported(library.load())
+        isReading = lesson?.basics != nil
         openPage()
         input.onStatus = { [weak self] status in MainActor.assumeIsolated { self?.microphone = status } }
         input.preferredDevice = defaults.string(forKey: "inputDevice")
@@ -88,8 +113,10 @@ final class AppModel {
 
     var lesson: Lesson? {
         guard case .lesson(let id) = page else { return nil }
-        return importedLessons[id] ?? Course.lessons.first { $0.id == id }
+        return lesson(id: id)
     }
+
+    private func lesson(id: String) -> Lesson? { importedLessons[id] ?? Course.lessons.first { $0.id == id } }
 
     var isTuning: Bool {
         guard let lesson else { return true }
@@ -98,7 +125,8 @@ final class AppModel {
     }
 
     var isLessonFinished: Bool {
-        lesson != nil && (isTuning ? tuner.tuned.count == Guitar.openStrings.count : session?.isFinished == true)
+        if let lesson, case .reading = lesson.exercise { return !isReading }
+        return lesson != nil && (isTuning ? tuner.tuned.count == Guitar.openStrings.count : session?.isFinished == true)
     }
 
     /// Gemessene Verzögerung des benutzten Mikrofons.
@@ -136,6 +164,7 @@ final class AppModel {
     func open(_ page: Page) {
         self.page = page
         isMenuOpen = false
+        isShowingProgress = false
     }
 
     func startPlaying() {
@@ -157,6 +186,42 @@ final class AppModel {
 
     func startListening() { input.start() }
 
+    /// In der Einführung startet das Mikrofon erst, wenn erklärt ist, wofür.
+    func launch() {
+        if onboarding == nil { startListening() }
+    }
+
+    func startOnboarding() {
+        experience = Experience(entryLevel: entryLevel)
+        isMenuOpen = false
+        openPage()
+        onboarding = Onboarding(isFirstRun: false)
+    }
+
+    func advanceOnboarding() {
+        onboarding?.advance(tuner: &tuner)
+        if microphone != .listening { startListening() }
+    }
+
+    func goBackInOnboarding() { onboarding?.goBack() }
+
+    /// Fertig oder abgebrochen. Nur wer alle Saiten gestimmt hat, hat auch die erste Lektion geschafft.
+    func closeOnboarding() {
+        guard let onboarding else { return }
+        let isComplete = TuningGuide.isComplete(tuner)
+        self.onboarding = nil
+        defaults.set(true, forKey: "onboarded")
+        if microphone != .listening { startListening() }
+        guard onboarding.isFirstRun || isComplete else { return openPage() }
+        if experience != Experience(entryLevel: entryLevel) {
+            entryLevel = experience.entryLevel
+            defaults.set(entryLevel, forKey: "entryLevel")
+        }
+        if isComplete { record(Course.tuning, steps: 1, skipped: 0, mistakes: 0) }
+        if let nextLesson { page = .lesson(nextLesson.id) }
+        openPage()
+    }
+
     func selectInput(_ id: String) {
         defaults.set(id, forKey: "inputDevice")
         input.preferredDevice = id
@@ -171,7 +236,35 @@ final class AppModel {
     /// Hier geht es im Kurs weiter, nil = alles erledigt.
     var nextLesson: Lesson? { Course.next(completed: completed, entryLevel: entryLevel) }
 
-    func completedCount(in level: Level) -> Int { level.lessons.count { completed.contains($0.id) } }
+    func completedCount(in level: Level) -> Int { level.lessons.count { isMastered($0) } }
+
+    /// Geschafft heißt: ohne Überspringen gespielt. `completed` schaltet nur die nächste Lektion frei.
+    func isMastered(_ lesson: Lesson) -> Bool { log.isMastered(lesson.id, completed: completed) }
+
+    var minutesToday: Int { log.minutes(on: .now) }
+    var goalShare: Double { min(1, Double(minutesToday) / Double(dailyGoal)) }
+
+    /// Höchstens drei Vorschläge, mehr wirkt wie ein Berg.
+    var reviews: [(lesson: Lesson, reason: PracticeLog.ReviewReason)] {
+        Array(log.reviews(on: .now).lazy.compactMap { review in
+            // Stimmen und reine Erklärungen gehören nicht dazu.
+            self.lesson(id: review.id).flatMap { $0.hasExercise ? ($0, review.reason) : nil }
+        }.prefix(3))
+    }
+
+    func openProgress() {
+        stopExample()
+        stopPlaying()
+        isShowingProgress = true
+    }
+
+    func closeProgress() { isShowingProgress = false }
+
+    func review(_ lesson: Lesson) {
+        mode = .practice
+        open(.lesson(lesson.id))
+        restart()
+    }
 
     func enter(level: Level) {
         entryLevel = max(entryLevel, level.id)
@@ -180,6 +273,31 @@ final class AppModel {
     }
 
     func restart() { openPage() }
+
+    /// Zurück zur Erklärseite, die Übung bleibt dort stehen, wo sie war.
+    func showBasics() {
+        stopExample()
+        isReading = true
+    }
+
+    /// Nach der Erklärung kommt die Übung. Gibt es keine, geht es gleich mit der nächsten Lektion weiter.
+    func finishReading() {
+        isReading = false
+        storeIfFinished()
+        if let lesson, !lesson.hasExercise, let next = following(lesson) { open(.lesson(next.id)) }
+    }
+
+    /// Bei der Einstiegsstufe, die die Einführung gerade anbietet. Ohne neue Antwort bleibt alles, wie es ist.
+    var plannedLevel: Level? {
+        let id = experience == Experience(entryLevel: entryLevel) ? entryLevel : experience.entryLevel
+        return Course.levels.first { $0.id == id }
+    }
+
+    /// Was nach einer Lektion kommt. Gestimmt ist meist schon seit der Einführung.
+    func following(_ lesson: Lesson) -> Lesson? {
+        let next = Course.lesson(after: lesson.id)
+        return next?.id == Course.tuning.id && completed.contains(Course.tuning.id) ? Course.lesson(after: Course.tuning.id) : next
+    }
 
     func skipStep() {
         session?.skip()
@@ -248,6 +366,7 @@ final class AppModel {
     func importFile(_ url: URL) {
         importError = nil
         closeGrips()
+        closeProgress()
         isMenuOpen = true
         do {
             let file = try TabFile(data: Data(contentsOf: url), fileName: url.lastPathComponent)
@@ -280,6 +399,8 @@ final class AppModel {
             showImported(library.load())
             defaults.removeObject(forKey: "tempo-\(song.id)")
             completed.remove(song.id)
+            log.forget(song.id)
+            saveLog()
             defaults.set(completed.sorted(), forKey: "completed")
         } catch {
             importError = tr("Der Song lässt sich nicht löschen: \(error.localizedDescription)", "The song can’t be deleted: \(error.localizedDescription)")
@@ -292,6 +413,8 @@ final class AppModel {
     }
 
     private func openPage() {
+        isRecorded = false
+        if unsaved > 0 { saveLog() }
         stopExample()
         playbackFailed = false
         tuner = TunerState()
@@ -307,11 +430,16 @@ final class AppModel {
 
     private func receive(_ frame: AnalysisFrame) {
         level = frame.level
-        guard !isPlaying, !isShowingGrips else {
+        if onboarding != nil {
+            onboarding?.feed(frame, tuner: &tuner)
+            return
+        }
+        guard !isPlaying, !isShowingGrips, !isShowingProgress, !isReading else {
             heard = nil
             return
         }
         heard = frame.pitch?.midi
+        countPractice(frame)
         if isTuning {
             tuner.feed(frame)
         } else if mode == .play {
@@ -329,8 +457,32 @@ final class AppModel {
 
     private func storeIfFinished() {
         // Ein einzelner Abschnitt ist noch nicht der ganze Song.
-        guard isLessonFinished, section == nil, let lesson, !completed.contains(lesson.id) else { return }
+        guard !isRecorded, isLessonFinished, section == nil, let lesson else { return }
+        isRecorded = true
+        let round = isTuning ? nil : session
+        record(lesson, steps: round?.steps.count ?? 1, skipped: round?.skipped ?? 0, mistakes: round?.mistakes ?? 0)
+    }
+
+    private func record(_ lesson: Lesson, steps: Int, skipped: Int, mistakes: Int) {
+        log.finish(lesson.id, steps: steps, skipped: skipped, mistakes: mistakes, wasCompleted: completed.contains(lesson.id), on: .now)
+        saveLog()
         completed.insert(lesson.id)
         defaults.set(completed.sorted(), forKey: "completed")
+    }
+
+    /// Stimmen, Einmessen und das Ausprobieren nach dem Ende zählen nicht als Üben.
+    private func countPractice(_ frame: AnalysisFrame) {
+        let isActive = !isTuning && (mode == .play ? play.map { !$0.isFinished } ?? false : session?.isFinished == false)
+        guard isActive, !isMenuOpen, let onset = frame.onsets.last else { return }
+        let duration = clock.strike(at: onset)
+        guard duration > 0 else { return }
+        log.addPractice(duration, on: .now)
+        unsaved += duration
+        if unsaved >= 10 { saveLog() }
+    }
+
+    private func saveLog() {
+        unsaved = 0
+        if let data = try? JSONEncoder().encode(log) { defaults.set(data, forKey: "practiceLog") }
     }
 }

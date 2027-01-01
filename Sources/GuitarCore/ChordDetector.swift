@@ -99,7 +99,9 @@ public enum ChordMatcher {
     public static func match(_ notes: [Double], target: ChordShape) -> ChordMatch {
         // Obertöne eines Einzeltons liegen höher als die gegriffenen Töne, deshalb zählt die Oktave.
         let strongest = notes.max() ?? 0
-        let audible = Set(target.midis.filter { notes[$0] >= strongest * 0.2 }.map { $0 % 12 })
+        // Tiefere Oktaven zählen bei vollen Akkorden mit: Wer mehr Saiten trifft, spielt denselben Akkord.
+        let octaves = target.isPartial ? [0] : [0, 12, 24]
+        let audible = Set(target.midis.filter { midi in octaves.contains { notes[midi - $0] >= strongest * 0.2 } }.map { $0 % 12 })
         // Höhere Töne wertet die Analyse nicht aus, sie dürfen nicht als fehlend gelten.
         let expected = Set(target.midis.filter { $0 <= ChordAnalyzer.highestNote }.map { $0 % 12 })
         let missing = expected.subtracting(audible).sorted()
@@ -117,9 +119,14 @@ public enum ChordMatcher {
         let chroma = normalize((0..<12).map { pitchClass in
             stride(from: pitchClass, to: notes.count, by: 12).map { notes[$0] }.max() ?? 0
         })
-        let score = similarity(chroma, target)
+        // Wer beim kleinen G7 alle Saiten trifft, spielt das volle G7. Auch das ist richtig.
+        let name = target.name
+        let score = Chords.all
+            .filter { !$0.isPartial && $0.name == name && $0.pitchClasses.isSuperset(of: target.pitchClasses) }
+            .map { similarity(chroma, $0) }
+            .reduce(similarity(chroma, target), max)
         let bestRival = Chords.all
-            .filter { !$0.isPartial && $0.pitchClasses != target.pitchClasses }
+            .filter { !$0.isPartial && $0.pitchClasses != target.pitchClasses && $0.name != name }
             .map { similarity(chroma, $0) }
             .max() ?? 0
         return ChordMatch(isMatch: score >= 0.8 && score >= bestRival && missing.isEmpty, score: score, missing: missing)

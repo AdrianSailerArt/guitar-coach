@@ -24,19 +24,44 @@
 
 ![Spielmodus: Farbige Noten laufen auf sechs Saiten zu einer weißen Linie, darunter zeigt das Griffbrett den nächsten Ton](docs/play-de.jpg)
 
+Du hast noch nie Gitarre gespielt? Die App fängt bei der Haltung an und bringt dich mit einem Finger zum ersten Lied.
+
 ## Was die App kann
 
-- **Stimmgerät:** zeigt je Saite, ob du spannen oder lockern musst.
-- **Kurs in sechs Stufen:** von den leeren Saiten über offene Akkorde, Barré und Blues bis zu Jazzverbindungen und Tonleitern über den ganzen Hals.
+### Für den Anfang
+
+- **Geführter Start:** Mikrofon testen, Gitarre stimmen, bei der passenden Stufe einsteigen.
+- **Grundlagen mit Zeichnungen:** Teile der Gitarre, Haltung, Plektrum, Saiten und Bünde, Griffbilder.
+- **Erstes Lied mit einem Finger:** kleine Griffe auf drei Saiten, die später zu vollen Akkorden wachsen.
+
+![Grundlagen-Lektion „Gut sitzen“: Zeichnung einer sitzenden Person mit Gitarre, daneben fünf nummerierte Hinweise](docs/basics-de.jpg)
+
+### Lektionen und Songs
+
+- **Kurs in sechs Stufen nach den Grundlagen:** von den leeren Saiten über offene Akkorde, Barré und Blues bis zu Jazzverbindungen und Tonleitern über den ganzen Hals.
 - **Techniken:** zwölf Lektionen zu Schlagmustern, Hammer-on, Pull-off, Slide, Bending und Palm Mute.
 - **Rock und Metal:** eigene Riffs und Übungen, gemeinfreie Stücke wie „House of the Rising Sun“ und „Für Elise“ sowie vier eigens geschriebene Metal-Songs.
-- **Üben und Spielen:** „Üben“ wartet auf den richtigen Ton oder Akkord. „Spielen“ zeigt eine Notenbahn und bewertet auch deinen Rhythmus.
 - **Eigene Songs:** Tab-Dateien aus Guitar Pro 7 und 8 oder als MusicXML importieren.
 - **Alle Griffe eines Songs auf einen Blick:** nach Abschnitt sortiert, ein Klick spielt den Griff vor.
-- **Deutsch und Englisch:** jederzeit umschaltbar, auch Notennamen (H oder B) und alle Lektionen.
-- **Griffbrett immer im Blick:** auf Wunsch für Linkshänder gespiegelt.
 
-![Lektionsübersicht mit den Kapiteln links und der Liste der Techniken rechts](docs/lessons-de.jpg)
+![Lektionsübersicht: links Grundlagen, sechs Stufen, Techniken und Songs, rechts die Lektionen zu offenen Akkorden](docs/lessons-de.jpg)
+
+### Üben und Spielen
+
+- **Üben** wartet auf den richtigen Ton oder Akkord. Griffbild, Hand und Griffbrett zeigen, welcher Finger wohin gehört.
+- **Spielen** zeigt eine Notenbahn und bewertet auch deinen Rhythmus.
+- **Stimmgerät:** zeigt je Saite, ob du spannen oder lockern musst.
+- **Für Linkshänder:** Griffbrett, Griffbilder und Zeichnungen lassen sich spiegeln.
+- **Deutsch und Englisch:** jederzeit umschaltbar, auch Notennamen (H oder B) und alle Lektionen.
+
+![Übungsmodus mit „O du lieber Augustin“: großer Akkordname, Griffbild mit einem Finger und Griffbrett](docs/song-de.jpg)
+
+### Dranbleiben
+
+- **Tagesziel und Verlauf:** zählt nur die Zeit, in der du wirklich spielst.
+- **Wiederholen:** schlägt Lektionen vor, die noch wackeln oder lange her sind. Übersprungene gelten erst als geschafft, wenn du sie ganz spielst.
+
+![Fortschritt mit Tagesziel, Übungszeit der letzten sieben Tage und zwei Lektionen zum Wiederholen](docs/progress-de.jpg)
 
 ## Installieren
 
@@ -51,11 +76,18 @@ Das machst du nur einmal je Version. Die Warnung erscheint, weil die App nicht b
 
 ## Loslegen
 
-1. Erlaube den Zugriff auf das Mikrofon, wenn macOS danach fragt.
-2. Die App startet in der Sprache deines Macs. Umschalten kannst du oben in den Lektionen (`⌘L`).
-3. Stimme deine Gitarre. Beim ersten Start öffnet sich das Stimmgerät.
-4. Öffne mit `⌘L` die Lektionen und beginne mit Stufe 1. Kannst du schon spielen, steigst du direkt bei einer höheren Stufe ein.
-5. Miss vor dem ersten „Spielen“ dein Mikrofon ein. Erst dann stimmen „zu früh“ und „zu spät“.
+Beim ersten Start führt dich die App in drei Schritten zur ersten Übung:
+
+1. **Begrüßung:** Wähle Sprache, Spielhand und deine Erfahrung. Davon hängt ab, bei welcher Stufe du einsteigst.
+2. **Mikrofon testen:** Erlaube den Zugriff, wenn macOS danach fragt, und schlage dreimal eine Saite an.
+3. **Gitarre stimmen:** Die App führt dich von der tiefen zur hohen Saite. Danach beginnt deine erste Lektion.
+
+![Begrüßung mit Fragen zu Sprache, Spielhand und Erfahrung](docs/start-de.jpg)
+
+Gut zu wissen:
+
+- Die Lektionen öffnest du mit `⌘L`. Dort kannst du die Sprache umschalten, bei einer anderen Stufe einsteigen und die Einführung noch einmal ansehen.
+- Miss vor dem ersten „Spielen“ dein Mikrofon ein. Erst dann stimmen „zu früh“ und „zu spät“.
 
 ## Eigene Songs importieren
 
@@ -72,7 +104,7 @@ Die App bringt alles auf normale Stimmung und 15 Bünde. Bendings, Vorschlagsnot
 ## Datenschutz
 
 Die App nimmt nichts auf und schickt nichts ins Internet. Der Ton wird nur auf deinem Mac ausgewertet.
-Fortschritt und Einstellungen bleiben lokal, importierte Songs liegen in `~/Library/Application Support/Guitar Coach/Songs`.
+Fortschritt, Übungszeiten und Einstellungen bleiben lokal, importierte Songs liegen in `~/Library/Application Support/Guitar Coach/Songs`.
 
 ## Häufige Fragen
 

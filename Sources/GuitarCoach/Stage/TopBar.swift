@@ -14,12 +14,13 @@ struct TopBar: View {
                 Text(model.lesson?.title ?? tr("Stimmgerät", "Tuner")).font(.heading).foregroundStyle(Color.fg)
                     .lineLimit(1).truncationMode(.tail).frame(maxWidth: 240, alignment: .leading).accessibilityAddTraits(.isHeader)
                 Spacer()
+                GoalButton()
                 MicrophoneMenu()
                 if model.page != .tuner {
                     UiButton(title: tr("Stimmen", "Tune"), icon: "tuningfork", kind: .quiet) { model.open(.tuner) }
                 }
             }
-            if !model.isTuning {
+            if !model.isTuning, !model.isReading, model.lesson?.hasExercise == true {
                 UiSegment(label: tr("Modus", "Mode"), options: [(LessonMode.practice, tr("Üben", "Practice")), (.play, tr("Spielen", "Play"))], selection: $model.mode)
             }
         }

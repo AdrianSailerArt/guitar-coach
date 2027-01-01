@@ -22,6 +22,9 @@ final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
     var onDevices: (([InputDevice], String?) -> Void)?
     var preferredDevice: String?
 
+    /// Vor dem ersten Start darf auch ein neues Gerät keine Frage nach dem Zugriff auslösen.
+    private var isStarted = false
+
     private let session = AVCaptureSession()
     private let output = AVCaptureAudioDataOutput()
     /// Sitzung und Auswertung laufen nur auf dieser Queue.
@@ -37,11 +40,15 @@ final class Microphone: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
         ]
         output.setSampleBufferDelegate(self, queue: queue)
         for name in [AVCaptureDevice.wasConnectedNotification, AVCaptureDevice.wasDisconnectedNotification] {
-            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.start() }
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                guard let self, isStarted else { return }
+                start()
+            }
         }
     }
 
     func start() {
+        isStarted = true
         onStatus?(.starting)
         AVCaptureDevice.requestAccess(for: .audio) { granted in
             DispatchQueue.main.async { granted ? self.connect() : self.onStatus?(.denied) }

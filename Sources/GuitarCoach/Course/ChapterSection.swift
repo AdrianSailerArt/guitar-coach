@@ -72,15 +72,17 @@ private struct LessonRow: View {
     let lesson: Lesson
 
     var body: some View {
-        let isDone = model.completed.contains(lesson.id)
+        let isDone = model.isMastered(lesson)
+        let isSkipped = !isDone && model.completed.contains(lesson.id)
         let isOpen = model.isUnlocked(lesson)
         let isCurrent = model.page == .lesson(lesson.id)
         Button { model.open(.lesson(lesson.id)) } label: {
             HStack(spacing: 12) {
-                Image(systemName: isDone ? "checkmark.circle.fill" : isOpen ? "circle" : "lock.fill")
-                    .foregroundStyle(isCurrent ? Color.onAccent : isDone ? .success : .fgMuted)
+                Image(systemName: isDone ? "checkmark.circle.fill" : isSkipped ? "forward.circle" : isOpen ? "circle" : "lock.fill")
+                    .foregroundStyle(isCurrent ? Color.onAccent : isDone ? .success : isSkipped ? .warning : .fgMuted)
                     .frame(width: 18)
                 Text(lesson.title).foregroundStyle(isCurrent ? Color.onAccent : isOpen ? .fg : .fgMuted).layoutPriority(1)
+                if isSkipped { StatusTag(text: tr("Übersprungen", "Skipped"), color: isCurrent ? .onAccent : .warning) }
                 Spacer(minLength: 12)
                 Text(lesson.goal).foregroundStyle(isCurrent ? Color.onAccent : .fgMuted)
             }
@@ -95,7 +97,7 @@ private struct LessonRow: View {
         .buttonStyle(.steady)
         .disabled(!isOpen)
         .onHover { isHovered = $0 }
-        .accessibilityValue(isDone ? tr("erledigt", "done") : isOpen ? tr("offen", "open") : tr("gesperrt", "locked"))
+        .accessibilityValue(isDone ? tr("erledigt", "done") : isSkipped ? tr("übersprungen", "skipped") : isOpen ? tr("offen", "open") : tr("gesperrt", "locked"))
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 }

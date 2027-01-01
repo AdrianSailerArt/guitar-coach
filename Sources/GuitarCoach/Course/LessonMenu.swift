@@ -32,6 +32,7 @@ struct LessonMenu: View {
             HStack(alignment: .top, spacing: 32) {
                 VStack(alignment: .leading, spacing: 8) {
                     ChapterSidebar(groups: groups, available: Set(chapters.map(\.id)), selection: $chapter)
+                    UiButton(title: tr("Einführung ansehen", "Show introduction"), icon: "hand.wave", kind: .quiet) { model.startOnboarding() }
                     UiButton(title: tr("Auf Ko-fi unterstützen", "Support on Ko-fi"), icon: "heart", kind: .quiet) { openURL(Self.supportPage) }
                         .accessibilityRemoveTraits(.isButton)
                         .accessibilityAddTraits(.isLink)
@@ -117,7 +118,7 @@ struct LessonMenu: View {
     private var isFiltering: Bool { !query.isEmpty || filter != .all }
 
     private func matches(_ lesson: Lesson) -> Bool {
-        let isDone = model.completed.contains(lesson.id)
+        let isDone = model.isMastered(lesson)
         let passes = switch filter {
         case .all: true
         case .open: !isDone && model.isUnlocked(lesson)

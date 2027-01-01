@@ -158,7 +158,7 @@ private struct PlayResult: View {
                 .font(.bodyText).foregroundStyle(Color.fgMuted)
             HStack(spacing: 10) {
                 UiButton(title: tr("Noch einmal", "Again"), icon: "arrow.counterclockwise", kind: .primary) { model.startPlaying() }
-                if let lesson = model.lesson, let next = Course.lesson(after: lesson.id), model.isUnlocked(next) {
+                if let lesson = model.lesson, let next = model.following(lesson), model.isUnlocked(next) {
                     UiButton(title: tr("Weiter: \(next.title)", "Next: \(next.title)"), icon: "arrow.right") { model.open(.lesson(next.id)) }
                 }
                 UiButton(title: tr("Beenden", "Finish"), icon: "xmark", kind: .quiet) { model.stopPlaying() }

@@ -46,6 +46,7 @@ struct PracticeView: View {
             }
             UiButton(title: tr("Überspringen", "Skip"), icon: "forward.fill", kind: .quiet) { model.skipStep() }
             UiButton(title: tr("Von vorn", "Start over"), icon: "arrow.counterclockwise", kind: .quiet) { model.restart() }
+            if lesson.basics != nil { UiButton(title: tr("Zeichnung", "Drawing"), icon: "photo", kind: .quiet) { model.showBasics() } }
             if session.index > 0 {
                 UiButton(title: showsText ? tr("Erklärung ausblenden", "Hide explanation") : tr("Erklärung", "Explanation"), icon: "lightbulb", kind: .quiet) { showsText.toggle() }
             }
@@ -87,11 +88,12 @@ struct LessonFinished: View {
                     Text(skipped == 0 ? lesson.goal : tr("\(skipped) übersprungen. Spiel sie noch einmal, dann sitzt die Lektion.", "\(skipped) skipped. Play the lesson again to master it.")).font(.lead).foregroundStyle(Color.fgMuted)
                 }
             }
+            GoalNotice()
             HStack(spacing: 10) {
-                if let next = Course.lesson(after: lesson.id) {
+                if let next = model.following(lesson) {
                     UiButton(title: tr("Weiter: \(next.title)", "Next: \(next.title)"), icon: "arrow.right", kind: .primary) { model.open(.lesson(next.id)) }
                 }
-                if !model.isTuning {
+                if lesson.hasExercise {
                     UiButton(title: tr("Jetzt im Takt spielen", "Now play in time"), icon: "metronome") { model.mode = .play }
                 }
                 UiButton(title: tr("Noch einmal", "Again"), icon: "arrow.counterclockwise", kind: .quiet) { model.restart() }

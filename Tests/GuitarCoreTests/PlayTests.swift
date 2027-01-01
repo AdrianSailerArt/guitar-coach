@@ -58,12 +58,13 @@ final class PlayTests: XCTestCase {
         }
     }
 
-    func testLevel1OnTime() { check(Course.levels[0], tempo: 60) }
-    func testLevel2OnTime() { check(Course.levels[1], tempo: 60) }
-    func testLevel3OnTime() { check(Course.levels[2], tempo: 60) }
-    func testLevel4OnTime() { check(Course.levels[3], tempo: 60) }
-    func testLevel5OnTime() { check(Course.levels[4], tempo: 60) }
-    func testLevel6OnTime() { check(Course.levels[5], tempo: 60) }
+    func testLevel0OnTime() { check(Course.levels[0], tempo: 60) }
+    func testLevel1OnTime() { check(Course.levels[1], tempo: 60) }
+    func testLevel2OnTime() { check(Course.levels[2], tempo: 60) }
+    func testLevel3OnTime() { check(Course.levels[3], tempo: 60) }
+    func testLevel4OnTime() { check(Course.levels[4], tempo: 60) }
+    func testLevel5OnTime() { check(Course.levels[5], tempo: 60) }
+    func testLevel6OnTime() { check(Course.levels[6], tempo: 60) }
     func testRockOnTime() { check(Course.rock, tempo: 60) }
     func testMetalOnTime() { check(Course.metal, tempo: 60) }
     func testMetalFast() { check(Course.metal, tempo: 100) }
@@ -88,8 +89,8 @@ final class PlayTests: XCTestCase {
     func testPowerSongOriginalTempo() throws { try check(song: "s-power", tempo: 130) }
     func testThrashSongOriginalTempo() throws { try check(song: "s-thrash", tempo: 140) }
     func testRockFast() { check(Course.rock, tempo: 100) }
-    func testLevel1Fast() { check(Course.levels[0], tempo: 100) }
-    func testLevel3Fast() { check(Course.levels[2], tempo: 100) }
+    func testLevel1Fast() { check(Course.levels[1], tempo: 100) }
+    func testLevel3Fast() { check(Course.levels[3], tempo: 100) }
 
     func testExtraBarsAreComplete() throws {
         for lesson in Course.extras.flatMap(\.lessons) {
@@ -181,6 +182,8 @@ final class PlayTests: XCTestCase {
 
     func testScoresAndSummary() throws {
         XCTAssertEqual(try score("1-ode").length, 32)
+        XCTAssertEqual(try score("2-augustin").length, 48)
+        XCTAssertEqual(try score("2-augustin").bars.count, 16)
         XCTAssertEqual(try score("3-jakob").length, 32)
         XCTAssertEqual(try score("3-greensleeves").length, 25)
         for lesson in Course.lessons { XCTAssertTrue(lesson.score?.steps.allSatisfy { $0.beats > 0 } ?? true, lesson.id) }

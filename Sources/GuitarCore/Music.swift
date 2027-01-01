@@ -141,6 +141,11 @@ public enum Chords {
         ChordShape("A6-2", Localized("A6"), "x04xxx", "003000"),
         ChordShape("D5-2", Localized("D5"), "xx02xx", "000100"),
         ChordShape("D6-2", Localized("D6"), "xx04xx", "000300"),
+        // Kleine Griffe für den Anfang, mit denselben Fingern wie die vollen.
+        ChordShape("C-3", Localized("C"), "xxx010", "000010"),
+        ChordShape("C-4", Localized("C"), "xx2010", "002010"),
+        ChordShape("G7-1", Localized("G7"), "xxx001", "000001"),
+        ChordShape("Em-4", Localized("Em"), "xx2000", "003000"),
         ChordShape("Bm7b5", Localized("Hm7♭5", "Bm7♭5"), "x2323x", "013240"),
     ]
 
